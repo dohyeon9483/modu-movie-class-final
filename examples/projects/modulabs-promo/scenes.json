@@ -1,0 +1,211 @@
+{
+ "title": "모두의연구소 홍보 모션그래픽 v2 — «모두 + ○○» 짧은 컷",
+ "project": "modulabs-promo",
+ "size": {
+  "width": 1080,
+  "height": 1920
+ },
+ "memo": "v2 · 20장면 · 33초 · 120BPM(한 박 0.5초). 장면 평균 1.65초(v1: 10장면 평균 3초). 가치 · 서비스 장면을 더함: 자유롭고 안전한 LAB · 어떤 주제든 환영 · 경쟁이 아닌 상생 · 거꾸로 학습 · 아이펠 · 학회 · 테크포임팩트 · 툴→틀. 바탕 종이 #F9FAFB / 먹 #030712, 강조 #F7585C. 글꼴(안): IBM Plex Sans KR 700 + IBM Plex Mono. 문구 출처는 facts.md(F번호). 앞 판: scenes_v1.json · storyboard_v1.html.",
+ "scenes": [
+  {
+   "no": 1,
+   "start": 0,
+   "end": 1.5,
+   "screen": "모눈 종이. «연구하고 싶은 / 주제가 / 있다면,» 박마다 한 줄씩 타닥 도착, 마지막에 코랄 밑줄",
+   "caption": "연구하고 싶은 주제가 있다면,",
+   "sound": "타자 같은 짧은 타격만(드럼 없음)",
+   "note": "3박 · F1",
+   "sketch": "sketches/s01.svg"
+  },
+  {
+   "no": 2,
+   "start": 1.5,
+   "end": 2.5,
+   "screen": "판 전체가 코랄로 뒤집히며 «누구나» 도장 쾅",
+   "caption": "누구나",
+   "sound": "도장 «쾅»",
+   "note": "2박 · F1",
+   "sketch": "sketches/s02.svg"
+  },
+  {
+   "no": 3,
+   "start": 2.5,
+   "end": 3.5,
+   "screen": "«누구나» 세 글자가 두 글자로 접혀 «모두» → 아래 빈 슬롯 창이 박에 열림",
+   "caption": "모두",
+   "sound": "휙 + 창 «철컥»",
+   "note": "2박 · 이후 «모두»는 위 같은 자리에 고정",
+   "sketch": "sketches/s03.svg"
+  },
+  {
+   "no": 4,
+   "start": 3.5,
+   "end": 5.5,
+   "screen": "슬롯 «의 연구실» 착지, LAB 이름표, ☑ 공간 무료 지원 · GPU 무료 지원 · 논문 지원 제도 반 박마다",
+   "caption": "모두의 연구실 — LAB",
+   "sound": "드럼 시작 · 슬롯 «드르륵-딱» · 체크 «틱»",
+   "note": "4박 · F2 · F3",
+   "sketch": "sketches/s04.svg"
+  },
+  {
+   "no": 5,
+   "start": 5.5,
+   "end": 7.0,
+   "screen": "«하고 싶은 연구를 / 자유롭게 / 하는,» → 마지막 박에 굵은 네모 테두리가 닫히며 «안전한 실험실»",
+   "caption": "하고 싶은 연구를 자유롭게 하는, 안전한 실험실",
+   "sound": "테두리 닫힐 때 «턱»",
+   "note": "3박 · F13 · 자유 = 크게, 안전 = 닫힌 테두리",
+   "sketch": "sketches/s05.svg"
+  },
+  {
+   "no": 6,
+   "start": 7.0,
+   "end": 8.5,
+   "screen": "슬롯 → «모임». 도장 셋 반 박마다: 스터디 · 북클럽 · 챌린지!",
+   "caption": "모두모임 — 스터디, 북클럽, 챌린지!",
+   "sound": "«쿵 쿵 쾅»",
+   "note": "3박 · F4",
+   "sketch": "sketches/s06.svg"
+  },
+  {
+   "no": 7,
+   "start": 8.5,
+   "end": 10.0,
+   "screen": "실제 모임 이름들이 위로 빠르게 흐르다 코랄 띠 «어떤 주제든 환영!» 에 멈춤",
+   "caption": "어떤 주제든 환영!",
+   "sound": "빠른 틱틱틱 → «딱»",
+   "note": "3박 · F14 · F15",
+   "sketch": "sketches/s07.svg"
+  },
+  {
+   "no": 8,
+   "start": 10.0,
+   "end": 11.5,
+   "screen": "슬롯 → «팝». «지식» «노하우» 가 박마다 복사되며 퍼짐",
+   "caption": "모두팝 — 지식과 노하우를 공유하는 세미나",
+   "sound": "복사마다 «뽁» 높아짐",
+   "note": "3박 · F5",
+   "sketch": "sketches/s08.svg"
+  },
+  {
+   "no": 9,
+   "start": 11.5,
+   "end": 13.0,
+   "screen": "슬롯 → «레터». 요일 칸을 불이 반 박마다 돌아 «월» 에 코랄로 멈춤",
+   "caption": "모두레터 — 매주 월요일",
+   "sound": "«똑딱» → «딩»",
+   "note": "3박 · F6",
+   "sketch": "sketches/s09.svg"
+  },
+  {
+   "no": 10,
+   "start": 13.0,
+   "end": 14.5,
+   "screen": "슬롯 → «콘 2026». 먹색 티켓이 박에 올라옴: Deeper in AI · 12.12(토) · 이화여대 ECC · 선착순무료",
+   "caption": "모두콘 2026 — Deeper in AI",
+   "sound": "스네어 롤로 쌓기",
+   "note": "3박 · F7 · 12.12 이후 게시면 빼거나 바꿈",
+   "sketch": "sketches/s10.svg"
+  },
+  {
+   "no": 11,
+   "start": 14.5,
+   "end": 16.5,
+   "screen": "먹 바탕. 마주 보던 «경» «쟁» 이 박에 부딪힘 → 코랄 줄이 그어짐 → «이 아닌» → «상생» 두 글자가 나란히 내려앉고 «의 힘» 코랄",
+   "caption": "경쟁이 아닌 상생의 힘",
+   "sound": "부딪힘 «쾅» → 화음",
+   "note": "4박 · F16 · 참고 영상과 같은 문장이지만 동작(부딪힘 → 나란히)은 다르게",
+   "sketch": "sketches/s11.svg"
+  },
+  {
+   "no": 12,
+   "start": 16.5,
+   "end": 18.0,
+   "screen": "거꾸로 뒤집혀 있던 «거꾸로» 가 박에 반 바퀴 돌아 바로 섬 → «거꾸로 학습 / 국내 최초 · 2017 / 풀잎스쿨 (Flipped School)»",
+   "caption": "국내 최초 거꾸로 학습, 풀잎스쿨",
+   "sound": "도는 «휘릭» → «딱»",
+   "note": "3박 · F17",
+   "sketch": "sketches/s12.svg"
+  },
+  {
+   "no": 13,
+   "start": 18.0,
+   "end": 19.5,
+   "screen": "흐린 논문 줄글이 박에 접혀 코랄 덩어리 하나로 → «논문 속 AI 기술이, / 내가 만든 결과물이 됩니다.»",
+   "caption": "논문 속 AI 기술이, 내가 만든 결과물이 됩니다.",
+   "sound": "종이 접히는 «착»",
+   "note": "3박 · F18 · 아이펠",
+   "sketch": "sketches/s13.svg"
+  },
+  {
+   "no": 14,
+   "start": 19.5,
+   "end": 21.5,
+   "screen": "먹 바탕. 학회 이름이 반 박마다 하나씩 찍힘: NeurIPS · ICML · ICLR · CVPR · ICCV · MICCAI(아이펠) · ACL · Interspeech(LAB) → 아래 «아이펠 수료생의 연구 결과물 · 모두의연구소 LAB 논문» · 작게 «워크숍 포함»",
+   "caption": "아이펠 수료생의 연구 결과물 · 모두의연구소 LAB 논문",
+   "sound": "8분음표 타격 8번",
+   "note": "4박 · F19 · F20 · 두 페이지의 원문 명사구를 이어 붙임",
+   "sketch": "sketches/s14.svg"
+  },
+  {
+   "no": 15,
+   "start": 21.5,
+   "end": 23.0,
+   "screen": "LAB 이 실제로 묻는 질문 셋이 박마다 한 줄씩 → 큰 코랄 «?» + «기술로 / 세상을 돕는 / 연구모임»",
+   "caption": "기술로 세상을 돕는 연구모임, 테크포임팩트",
+   "sound": "질문마다 «띵» 올라감",
+   "note": "3박 · F21 · F22",
+   "sketch": "sketches/s15.svg"
+  },
+  {
+   "no": 16,
+   "start": 23.0,
+   "end": 24.5,
+   "screen": "«'툴'» 의 ㅜ 세로획 하나가 박에 툭 빠져 «'틀'» (코랄) → «을 바꿔야 할 때» · 작게 AI 기업교육",
+   "caption": "'툴'이 아닌 '틀'을 바꿔야 할 때",
+   "sound": "획 빠지는 «톡»",
+   "note": "3박 · F23",
+   "sketch": "sketches/s16.svg"
+  },
+  {
+   "no": 17,
+   "start": 24.5,
+   "end": 27.5,
+   "screen": "드롭. 먹 바탕 슬롯에서 숫자 굴러 멈춤: 10,212 커뮤니티 연구원(2박) → 949 스터디(1) → 100 탑티어 논문(1) → 1,258 AI/SW 졸업생(2), 지난 숫자는 아래 목록으로",
+   "caption": "10,212 · 949 · 100 · 1,258",
+   "sound": "4박 킥 + 멈출 때 화음",
+   "note": "6박 · F8 · 아래 작게 «2026.12 홈페이지 기준»",
+   "sketch": "sketches/s17.svg"
+  },
+  {
+   "no": 18,
+   "start": 27.5,
+   "end": 29.5,
+   "screen": "종이로 뒤집힘. 슬롯이 지난 이름 전부를 빠르게 스치고 «의연구소» 착지",
+   "caption": "모두의연구소",
+   "sound": "«드르르르-딱!» 가장 큰 화음",
+   "note": "4박 · F9",
+   "sketch": "sketches/s18.svg"
+  },
+  {
+   "no": 19,
+   "start": 29.5,
+   "end": 31.0,
+   "screen": "«Share Value, / Grow / Together» 박마다 한 줄, Grow 만 코랄",
+   "caption": "Share Value, Grow Together",
+   "sound": "드럼 빠짐",
+   "note": "3박 · F9",
+   "sketch": "sketches/s19.svg"
+  },
+  {
+   "no": 20,
+   "start": 31.0,
+   "end": 33.0,
+   "screen": "먹 바탕 조용히: 모두의연구소 / 함께 지식을 공유하고 성장하는 연구 문화를 전파합니다 / 코랄 띠 modulabs.co.kr",
+   "caption": "modulabs.co.kr",
+   "sound": "패드 한 음, 마지막 박 정지",
+   "note": "4박 · F10 · F11",
+   "sketch": "sketches/s20.svg"
+  }
+ ]
+}

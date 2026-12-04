@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>rice-speech 시안 — 케네디 «우리는 달에 가기로 했다» 해설 편집본</title>
+<!--FONT-->
+<style>
+/*CSS*/
+html,body{background:#000}
+#content{position:absolute;inset:0;overflow:hidden}
+.layer,.ex-scene{position:absolute;inset:0;display:none}
+#bg{position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);filter:blur(22px) brightness(.42) sepia(.2)}
+#v{position:absolute;left:240px;top:0;width:1440px;height:1080px;object-fit:cover;background:#000;transform-origin:50% 40%}
+#ssub .ko.q,#ssub .en.q{color:#b9b09a;font-style:italic;font-weight:500}
+#noise{position:absolute;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;opacity:0;image-rendering:pixelated}
+#band{position:absolute;left:0;right:0;height:90px;z-index:61;pointer-events:none;opacity:0;
+  background:linear-gradient(transparent,rgba(241,228,195,.35),transparent)}
+</style></head>
+<body>
+<div id="content">
+  <div class="layer" id="speech">
+    <canvas id="bg" width="192" height="108"></canvas>
+    <video id="v" muted playsinline preload="auto" src="speech.mp4"></video>
+    <div class="chip"><i></i>JFK · RICE UNIVERSITY · 1962.9.12</div>
+    <div class="tc" id="tc">원본 0:00</div>
+    <div class="sub" id="ssub"><div class="en" id="sen"></div><div class="ko" id="sko"></div></div>
+  </div>
+  <!--EXPLAIN-->
+</div>
+<canvas id="noise" width="384" height="216"></canvas><div id="band"></div>
+<script>
+/*DATA*/
+window.WIDTH = 1920; window.HEIGHT = 1080; window.AUDIO = "preview_audio.m4a"; window.READY = false;
+const $ = id => document.getElementById(id);
+const v = $("v"), bgc = $("bg").getContext("2d"), nz = $("noise"), nctx = nz.getContext("2d");
+const clamp = x => Math.max(0, Math.min(1, x));
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const backOut = p => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function rnd(seed) { let x = Math.sin(seed * 12.9898) * 43758.5453; return x - Math.floor(x); }
+
+/* ---------- 설명 화면 애니메이션 (data-a 지정) ---------- */
+const ANIM = {};
+document.querySelectorAll(".ex-scene").forEach(sec => {
+  ANIM[sec.id] = [...sec.querySelectorAll("[data-a]")].map(el => {
+    const a = JSON.parse(el.dataset.a), svg = el instanceof SVGElement;
+    if (svg) { el.style.transformBox = "fill-box"; el.style.transformOrigin = "center"; }
+    if (a.grow) el.style.transformOrigin = "50% 100%";
+    return { el, a, svg, html: el.innerHTML };
+  });
+});
+function animate(id, tau) {
+  for (const it of ANIM[id]) {
+    const { el, a } = it;
+    let op = 1, dx = 0, dy = 0, sc = 1, sy = 1, rx = 0, useT = false, clip = "";
+    if (a.in != null) { const e = easeOut(clamp((tau - a.in) / .5)); op *= e; if (a.dx) dx += a.dx * (1 - e); else dy += 24 * (1 - e); useT = true; }
+    if (a.op != null) op *= a.op;
+    if (a.pop != null) { const p = clamp((tau - a.pop) / .45); op *= Math.min(1, p * 3); sc *= .6 + .4 * backOut(p); useT = true; }
+    if (a.stamp != null) { const p = clamp((tau - a.stamp) / .28); op *= Math.min(1, p * 2); sc *= 2 - easeOut(p); useT = true; }
+    if (a.flip != null) { const p = clamp((tau - a.flip) / .5); op *= p > 0 ? 1 : 0; rx = -90 * (1 - easeOut(p)); useT = true; }
+    if (a.reveal) { const [s, d, dir] = a.reveal, p = easeInOut(clamp((tau - s) / d)), r = 100 - 100 * p;
+      clip = dir === "l" ? `inset(0 ${r}% 0 0)` : dir === "r" ? `inset(0 0 0 ${r}%)` : `inset(0 ${r / 2}% 0 ${r / 2}%)`; if (p <= 0) op = 0; }
+    if (a.grow) { const [s, d] = a.grow; sy = easeOut(clamp((tau - s) / d)); useT = true; }
+    if (a.dy2) { const [s, d, amt] = a.dy2; dy += amt * easeInOut(clamp((tau - s) / d)); useT = true; }
+    if (a.rot) useT = true;
+    if (a.count) { const [s, d, to, pre, suf] = a.count, n = Math.round(to * easeOut(clamp((tau - s) / d)));
+      el.textContent = pre + n.toLocaleString("en-US") + suf; }
+    if (a.flap) { const [s, fin] = a.flap; el.textContent = tau >= s ? fin : String(Math.floor(rnd(Math.floor(tau * 14) + s * 7) * 10)); }
+    if (a.tilt) { const [s, d, deg, cx, cy] = a.tilt; el.setAttribute("transform", `rotate(${deg * easeInOut(clamp((tau - s) / d))} ${cx} ${cy})`); useT = false; }
+    el.style.opacity = op;
+    if (useT) el.style.transform = `translate(${dx}px,${dy}px) rotate(${a.rot || 0}deg) scale(${sc}) scaleY(${sy}) perspective(900px) rotateX(${rx}deg)`;
+    if (a.reveal) el.style.clipPath = clip;
+  }
+}
+
+/* ---------- 연설 영상 맞추기 ---------- */
+function seek(t) {
+  return new Promise(res => {
+    if (Math.abs(v.currentTime - t) < 1 / 60) return res();
+    const done = () => { v.removeEventListener("seeked", done); res(); };
+    v.addEventListener("seeked", done); v.currentTime = t; setTimeout(done, 1500);
+  });
+}
+let last = { t: -1, w: 0 };
+setInterval(() => { if (!v.paused && performance.now() - last.w > 400) v.pause(); }, 200);
+
+/* ---------- 전환 지직 ---------- */
+const BOUNDS = TL.slice(1).map(s => s.t0);
+function staticFx(t) {
+  let d = 1e9; for (const b of BOUNDS) d = Math.min(d, Math.abs(t - b));
+  const c = $("content");
+  if (d >= .2) { nz.style.opacity = 0; $("band").style.opacity = 0; c.style.transform = ""; c.style.filter = ""; return; }
+  const k = 1 - d / .2, f = Math.floor(t * 30);
+  const img = nctx.createImageData(384, 216), px = img.data;
+  for (let i = 0; i < px.length; i += 4) { const g = rnd(f * 1000 + i) * 255; px[i] = px[i + 1] = px[i + 2] = g; px[i + 3] = 255; }
+  nctx.putImageData(img, 0, 0);
+  nz.style.opacity = (.75 * k).toFixed(3);
+  const band = $("band"); band.style.opacity = k; band.style.top = (rnd(f + 3) * 1000) + "px";
+  c.style.transform = `translate(${(rnd(f + 1) - .5) * 30 * k}px,${(rnd(f + 2) - .5) * 60 * k}px)`;
+  c.style.filter = `brightness(${1 + .5 * k}) contrast(${1 + .4 * k})`;
+}
+
+/* ---------- render(t) ---------- */
+let shown = null;
+window.render = async t => {
+  t = Math.max(0, Math.min(t, window.DURATION - 1e-3));
+  const seg = TL.find(s => t >= s.t0 && t < s.t1) || TL[TL.length - 1];
+  const id = seg.kind === "speech" ? "speech" : seg.key;
+  if (shown !== id) { document.querySelectorAll(".layer,.ex-scene").forEach(e => e.style.display = "none"); $(id).style.display = "block"; shown = id; }
+  const now = performance.now(), smooth = t > last.t && t - last.t < .3 && now - last.w < 350; last = { t, w: now };
+  const tau = t - seg.t0;
+  if (seg.kind === "explain") { if (!v.paused) v.pause(); animate(seg.key, tau); }
+  else {
+    const srcT = seg.src[0] + tau, pt = seg.proxy + tau;
+    const cue = seg.cues.find(c => srcT >= c.s && srcT < c.e);
+    $("sen").textContent = cue ? cue.en : ""; $("sko").innerHTML = cue ? cue.ko : "";
+    $("sen").className = "en" + (cue && cue.q ? " q" : ""); $("sko").className = "ko" + (cue && cue.q ? " q" : "");
+    $("tc").textContent = "원본 " + mmss(srcT);
+    let sc = 1; if (seg.zoom) { const [a, b, z] = seg.zoom; sc = 1 + (z - 1) * easeInOut(clamp((srcT - a) / (b - a))); }
+    v.style.transform = `scale(${sc})`;
+    if (smooth) { if (v.paused) v.play().catch(() => {}); if (Math.abs(v.currentTime - pt) > .25) v.currentTime = pt; }
+    else { if (!v.paused) v.pause(); await seek(pt); }
+    try { bgc.drawImage(v, 0, 0, 192, 108); } catch (e) {}
+  }
+  staticFx(t);
+};
+Promise.all([document.fonts.ready, new Promise(r => v.readyState >= 2 ? r() : v.addEventListener("loadeddata", r, { once: true }))])
+  .then(() => window.render(0)).then(() => { window.READY = true; });
+</script>
+</body></html>

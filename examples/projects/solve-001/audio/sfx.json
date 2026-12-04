@@ -1,0 +1,20 @@
+[
+  {"t": 0.05, "name": "open", "gain": 0.5, "note": "인트로 타이틀"},
+  {"t": 0.12, "name": "tick", "gain": 0.4, "note": "제목 1줄"},
+  {"t": 0.24, "name": "tick", "gain": 0.4, "note": "제목 2줄"},
+  {"t": 0.36, "name": "tick", "gain": 0.45, "note": "제목 3줄"},
+  {"t": 3.59, "name": "swipe", "gain": 0.45, "note": "3D 첫 장면 전환"},
+  {"t": 3.82, "name": "pop", "gain": 0.4, "note": "말풍선 '이거 좀'"},
+  {"t": 4.34, "name": "card", "gain": 0.55, "note": "서류철 받음"},
+  {"t": 6.15, "name": "swipe", "gain": 0.4, "note": "전환"},
+  {"t": 6.30, "name": "dudung", "gain": 0.7, "note": "'오늘까지' 판 쿵"},
+  {"t": 6.72, "name": "pop", "gain": 0.4, "note": "'마감' 표"},
+  {"t": 8.21, "name": "fall", "gain": 0.55, "note": "밤 야근"},
+  {"t": 9.92, "name": "swipe", "gain": 0.4, "note": "전환"},
+  {"t": 10.29, "name": "pop", "gain": 0.45, "note": "말풍선 '언제까지'"},
+  {"t": 12.38, "name": "swipe", "gain": 0.4, "note": "전환"},
+  {"t": 12.58, "name": "whoosh", "gain": 0.5, "note": "메일 봉투 날아감"},
+  {"t": 14.29, "name": "check", "gain": 0.6, "note": "체크 그어짐"},
+  {"t": 14.70, "name": "ding", "gain": 0.35, "note": "체크 완성"},
+  {"t": 16.10, "name": "done", "gain": 0.45, "note": "한 줄 정리"}
+]

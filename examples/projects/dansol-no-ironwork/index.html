@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만약 인류가 철을 다루는 기술을 끝내 못 익혔다면? — 단솔제강 시안 v1</title>
+<!--
+  시안 v1 (2026-12-01) — storyboard.md(12장면 · 60초) 그대로. 장면 순서 · 시각 · 자막 · 성적표 값은 plan.md 그대로.
+  약속: window.render(t) · window.DURATION · window.READY · window.TIMELINE · window.SFX (편집실 · 정지컷 · 렌더 도구용)
+  3D 는 three.js 0.170.0(CDN) 로 코드만으로 그린다. 바깥 모델 · 이미지 · 로고 파일 없음.
+  v2: 금액은 어림값(«수십만 원» · «수억 원», 예시 표시). #11 삭제(55초), #12 는 로고 도형 + «단솔제강» 만. 효과음 audio.wav.
+  ○ m · ○○개 는 «예시» 빈칸. 숫자 · 역사 사실은 «확인 필요»(fact-sheet 대조 전).
+-->
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d12; overflow: hidden;
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  #stage { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; overflow: hidden; background: #000; }
+  #shake { position: absolute; inset: -40px; }
+  #gl { position: absolute; left: 40px; top: 40px; width: 1080px; height: 1920px; display: block; }
+  #hud { position: absolute; left: 40px; top: 40px; width: 1080px; height: 1920px; pointer-events: none; }
+  .abs { position: absolute; }
+  #vig { inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 52%, rgba(0,0,0,.5) 66%, rgba(0,0,0,.55) 82%, rgba(0,0,0,.15) 100%),
+    radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
+  #flash { inset: 0; background: #fff; opacity: 0; }
+
+  /* 위 라벨 */
+  #label { left: 60px; right: 60px; top: 150px; display: flex; justify-content: center; }
+  #label .pill { display: inline-flex; align-items: center; gap: 16px; padding: 16px 30px; border-radius: 999px;
+    background: rgba(255,255,255,.93); color: #1d1f24; font-size: 40px; font-weight: 800; letter-spacing: -.5px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25); white-space: nowrap; }
+  #label .chip { width: 26px; height: 26px; border-radius: 7px; flex: none; }
+  #label .b { color: #c0392b; display: inline-block; }
+  #label.brand .pill { background: #1f2e5a; color: #fff; border: 3px solid #f28c28; }
+  #label.brand .b { color: #f28c28; }
+
+  /* 대체 재료 성적표 */
+  #card { left: 40px; top: 300px; width: 290px; padding: 22px 22px 18px; border-radius: 22px;
+    background: rgba(255,255,255,.92); color: #1d1f24; box-shadow: 0 12px 34px rgba(0,0,0,.28); }
+  #card .t { font-size: 24px; font-weight: 700; color: #666; }
+  #card .m { display: flex; align-items: center; gap: 10px; font-size: 36px; font-weight: 900; margin: 4px 0 12px; }
+  #card .m i { width: 22px; height: 22px; border-radius: 6px; display: inline-block; }
+  #card .row { display: flex; align-items: center; justify-content: space-between; height: 62px; font-size: 32px; font-weight: 800; }
+  #card .cell { width: 44px; height: 44px; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+    font-size: 30px; font-weight: 900; }
+  #card .tag { margin-top: 10px; padding: 6px 10px; border-radius: 8px; background: #fff1c9; color: #7a5200; font-size: 21px; font-weight: 700; line-height: 1.3; }
+  #card.brand { background: rgba(20,30,62,.94); color: #fff; border: 3px solid #f28c28; }
+  #card.brand .t { color: #f6b36b; }
+
+  /* 자막: 두 박자 (시도 → 막힘) */
+  #cap { left: 80px; right: 80px; bottom: 380px; text-align: center; color: #fff; word-break: keep-all; }
+  #cap .c1 { font-size: 60px; font-weight: 800; line-height: 1.28; transition: none; }
+  #cap .c2 { font-size: 66px; font-weight: 900; line-height: 1.28; margin-top: 10px; }
+  #cap .c1, #cap .c2 { text-shadow: 0 4px 18px rgba(0,0,0,.7), 0 0 4px rgba(0,0,0,.95), 0 0 2px #000; }
+  #cap .hl { color: var(--hl, #ffd36b); }
+  #cap .kw { display: inline-block; transition: none; }
+
+  #corner { right: 40px; top: 60px; padding: 8px 16px; border-radius: 10px; background: rgba(10,12,16,.55); color: #fff;
+    font-size: 24px; text-align: right; line-height: 1.35; }
+  .note { padding: 6px 12px; border-radius: 8px; background: #fff1c9; color: #7a5200; font-size: 22px; font-weight: 700; white-space: nowrap; }
+
+  /* 장면별 장치 */
+  #title { left: 60px; right: 60px; top: 330px; text-align: center; color: #fff; font-weight: 900; word-break: keep-all;
+    text-shadow: 0 8px 30px rgba(0,0,0,.55), 0 0 4px rgba(0,0,0,.8); }
+  #title .l1 { font-size: 58px; line-height: 1.2; white-space: nowrap; }
+  #title .l2 { font-size: 110px; line-height: 1.15; color: #ffd36b; }
+  #stamp { left: 140px; width: 800px; top: 560px; height: 300px; border: 16px solid #d0402f; border-radius: 26px; color: #d0402f;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 96px; line-height: 1.1;
+    background: rgba(255,240,230,.12); mix-blend-mode: normal; }
+  #stamp small { font-size: 70px; }
+  #calendar { right: 70px; top: 560px; width: 250px; border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 12px 30px rgba(0,0,0,.4); text-align: center; }
+  #calendar .h { background: #c0392b; color: #fff; font-size: 30px; font-weight: 800; padding: 8px; }
+  #calendar .d { font-size: 110px; font-weight: 900; color: #222; line-height: 1.25; }
+  #calendar .f { font-size: 26px; font-weight: 800; color: #c0392b; padding-bottom: 10px; }
+  #meter { left: 40px; width: 560px; top: 800px; box-sizing: border-box; padding: 18px 22px; border-radius: 18px; background: rgba(20,24,32,.82); color: #fff; }
+  #meter .t { font-size: 30px; font-weight: 800; display: flex; justify-content: space-between; }
+  #meter .bar { height: 34px; border-radius: 10px; background: #3a404c; margin-top: 12px; overflow: hidden; }
+  #meter .fill { height: 100%; width: 0; background: linear-gradient(90deg, #6fd0ff, #ffd36b 60%, #ff5a3c); }
+  #price { left: 540px; top: 560px; width: 440px; padding: 22px; border-radius: 22px; background: #fff; color: #1d1f24; text-align: center;
+    box-shadow: 0 16px 40px rgba(0,0,0,.5); }
+  #price .p { font-size: 92px; font-weight: 900; color: #d0402f; line-height: 1.1; }
+  #price .eq { font-size: 40px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; }
+  #recycle { left: 690px; top: 860px; width: 300px; text-align: center; color: #fff; font-size: 30px; font-weight: 800; text-shadow: 0 2px 8px #000; }
+  .bubble { padding: 10px 20px; border-radius: 18px; background: #fff; color: #d0402f; font-weight: 900; font-size: 64px; transform: translate(-50%, -100%);
+    box-shadow: 0 10px 26px rgba(0,0,0,.35); white-space: nowrap; }
+  .bubble.small { font-size: 34px; color: #1d1f24; }
+  #center { left: 70px; right: 70px; top: 520px; text-align: center; color: #fff; word-break: keep-all; }
+  #center .big { font-size: 76px; font-weight: 900; line-height: 1.3; }
+  #center .sub { font-size: 50px; font-weight: 800; line-height: 1.35; margin-top: 60px; color: #e8e8e8; }
+  #center .box { margin: 34px auto 0; width: 760px; padding: 26px; border: 4px dashed rgba(255,255,255,.75); border-radius: 18px; }
+  #center .box b { font-size: 64px; display: block; }
+  #center .box span { font-size: 28px; color: #f2c96b; font-weight: 700; }
+  #end { left: 0; right: 0; top: 1030px; text-align: center; color: #fff; }
+  #end .name { font-size: 120px; font-weight: 900; letter-spacing: 6px; }
+  #end .slot { font-size: 26px; color: #cfd6e8; margin-top: 6px; }
+  #end .copy { display: inline-block; margin-top: 22px; padding: 16px 30px; border: 4px dashed #f6b36b; border-radius: 16px; color: #f6b36b; font-size: 40px; font-weight: 800; }
+  #logoSlot { left: 210px; top: 330px; width: 660px; height: 700px; border: 4px dashed rgba(255,255,255,.35); border-radius: 26px; }
+
+  #msg { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; padding: 80px; text-align: center; color: #fff; font-size: 44px; background: #22262e; }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; align-items: center; padding: 10px 16px; background: rgba(0,0,0,.7); color: #fff; font: 14px sans-serif; }
+  #ui input { flex: 1; } #ui button { font: inherit; padding: 4px 14px; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="shake">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="hud">
+    <div id="vig" class="abs"></div>
+    <div id="label" class="abs"><div class="pill"><span class="chip"></span><span class="a"></span><span class="b"></span></div></div>
+    <div id="card" class="abs"><div class="t">대체 재료 성적표</div><div class="m"><i></i><span></span></div><div class="rows"></div><div class="tag"></div></div>
+    <div id="corner" class="abs">가상 시뮬레이션<br>금액 = 어림값(예시)</div>
+    <div id="title" class="abs"><div class="l1">만약 인류가 철을 다루는 기술을</div><div class="l2">끝내 못 익혔다면?</div></div>
+    <div id="stamp" class="abs">철 가공 기술<small>— 없음</small></div>
+    <div id="calendar" class="abs"><div class="h">교체 일지</div><div class="d">1</div><div class="f">매일 교체</div></div>
+    <div id="meter" class="abs"><div class="t"><span>전기 사용량</span><span class="v">예시 그래프</span></div><div class="bar"><div class="fill"></div></div></div>
+    <div id="price" class="abs"><div class="p">수억 원</div><div class="eq">=
+      <svg width="64" height="56" viewBox="0 0 64 56"><path d="M6 28 L32 6 L58 28 M12 24 V52 H52 V24" fill="none" stroke="#1d1f24" stroke-width="6" stroke-linejoin="round"/><rect x="27" y="34" width="10" height="18" fill="#1d1f24"/></svg>
+      집 한 채</div><div class="note" style="display:inline-block;margin-top:8px">어림값 · 예시</div></div>
+    <div id="recycle" class="abs"><svg width="140" height="140" viewBox="0 0 140 140"><g fill="none" stroke="#8fe08f" stroke-width="12" stroke-linecap="round">
+      <path d="M70 22 A48 48 0 0 1 116 82"/><path d="M104 108 A48 48 0 0 1 30 96"/><path d="M24 70 A48 48 0 0 1 48 28"/></g>
+      <line x1="22" y1="22" x2="118" y2="118" stroke="#ff5a3c" stroke-width="14" stroke-linecap="round"/></svg><div>녹여 다시 쓰기 어려움</div></div>
+    <div id="bub" class="abs bubble"></div>
+    <div id="bub2" class="abs bubble small"></div>
+    <div id="center" class="abs"></div>
+    <div id="logoSlot" class="abs"></div>
+    <div id="end" class="abs"><div class="name">단솔제강</div></div>
+    <div id="cap" class="abs"><div class="c1"></div><div class="c2"></div></div>
+    <div id="flash" class="abs"></div>
+  </div>
+</div><div id="msg"></div></div>
+<div id="ui"><button id="play">재생</button><input id="bar" type="range" min="0" step="0.01" value="0"><span id="tc">0.0s</span></div>
+
+<script type="module">
+// ======================================================================
+// DATA — storyboard.md / scenes.json 과 같은 값. 시각 · 자막 · 성적표는 plan.md 그대로.
+// cap: [첫 박자, 둘째 박자]  beat: 둘째 박자가 나오는 시각(장면 시작 기준 초)
+// card: 강도 · 구하기 · 값 · 재활용 — "●" 찬 칸 / "○" 빈 칸 / "–" plan.md 에 값 없음 / "?" 확인 필요
+// ======================================================================
+const MAT = {
+  bronze: { name: "청동", col: "#5f9e80" }, wood: { name: "나무", col: "#a8703c" }, stone: { name: "돌", col: "#9aa0a6" },
+  carbon: { name: "탄소섬유", col: "#4a505c" }, alu: { name: "알루미늄", col: "#c9d0d8" }, iron: { name: "철", col: "#f28c28" },
+};
+const SHOTS = [
+  { no: 1, start: 0, end: 3, cap: ["", ""], beat: 9 },
+  { no: 2, start: 3, end: 7, label: ["2026 · 서울", " → 철 0 t"], cap: ["오늘의 서울을,", "철 없이 다시 지어 봅니다."], beat: 1.8 },
+  { no: 3, start: 7, end: 12, mat: "bronze", label: ["부엌 · 철 대신 청동", " → 칼 1자루 수십만 원"], cap: ["칼과 냄비는 청동으로.", "그런데 주석이 귀해서 값이 너무 비쌉니다."], beat: 2.2,
+    card: ["●", "○", "○", "–"], tag: "비교 — 확인 필요" },
+  { no: 4, start: 12, end: 17, mat: "wood", label: ["지하철 · 철 대신 나무 레일", " → 교체 매일"], cap: ["레일은 나무로.", "열차가 지날 때마다 닳아서 매일 갈아야 합니다."], beat: 2.2,
+    card: ["○", "●", "–", "–"], tag: "비교 — 확인 필요" },
+  { no: 5, start: 17, end: 24, mat: "stone", label: ["도심 · 철 대신 돌", " → 1층 벽 두께 ○ m"], cap: ["빌딩은 돌로 쌓으면,", "높이 올릴수록 아래 벽이 방을 다 먹습니다."], beat: 3.0,
+    card: ["?", "?", "?", "?"], tag: "확인 필요 · 돌벽 고층 건물 사례" },
+  { no: 6, start: 24, end: 30, mat: "stone", label: ["한강 · 철 대신 돌 아치", " → 교각 ○○개"], cap: ["강은 돌다리로 건너면,", "교각이 촘촘해 배가 못 다닙니다."], beat: 2.7,
+    card: ["?", "?", "?", "?"], tag: "상상 + 확인 필요 · 아치 경간" },
+  { no: 7, start: 30, end: 35, mat: "carbon", label: ["도로 · 철 대신 탄소섬유", " → 차 1대 수억 원"], cap: ["차는 가볍고 강한 탄소섬유로.", "대신 한 대 값이 집 한 채. 녹여서 다시 쓰기도 어렵습니다."], beat: 1.9,
+    card: ["●", "–", "○", "○"], tag: "비교 — 확인 필요" },
+  { no: 8, start: 35, end: 41, mat: "alu", label: ["발전소 · 철 대신 알루미늄", " → 전기 부족"], cap: ["그럼 알루미늄이면?", "알루미늄은 전기를 아주 많이 써야 만드는데,"], beat: 2.4,
+    card: ["?", "?", "?", "?"], tag: "확인 필요" },
+  { no: 9, start: 41, end: 45, mat: "alu", label: ["발전소", " → 정전"], cap: ["그 전기를 만드는 발전기와 변압기 속에도,", "철이 들어 있었습니다."], beat: 1.9,
+    card: ["?", "?", "?", "?"], tag: "확인 필요 · 전기강판 · 철심" },
+  { no: 10, start: 45, end: 50, mat: "iron", brand: true, label: ["2026 · 진짜 서울", ""], cap: ["철은 제일 강해서가 아니라,", "강하고, 흔하고, 싸고, 다시 쓸 수 있어서 중요합니다."], beat: 1.8,
+    card: ["●", "●", "●", "●"], fill: [2.15, 2.7, 3.2, 3.75] },
+  // v2: #11(50~55초 검은 화면)은 코멘트(53.4초 «이 부분 삭제»)로 뺐다. #12 는 로고 + «단솔제강» 만(코멘트 58.2초)
+  { no: 12, start: 50, end: 55, brand: true, cap: ["", ""], beat: 9 },
+];
+// 효과음 시각표(장면 시작 기준 초, sound-kit 효과음 이름, 크기) — 화면 사건 시각과 같은 값.
+// audio.wav 는 이 표(window.SFX → sfx.json)로 sound-kit 가 합성한 것. 시각을 바꾸면 sfx.json · audio.wav 도 다시 만든다.
+const SFX_LOCAL = {
+  1: [[0.1, "dudung", 0.9], [0.15, "whoosh", 0.6], [0.65, "pop", 1]],
+  2: [[0.5, "fall", 1], [1.85, "ttaeng", 1.1]],
+  3: [[0.2, "tick", 0.7], [2.2, "lock", 1.2], [2.7, "highlight", 0.9]],
+  4: [[1.0, "whoosh", 1.1], [2.7, "sweep", 0.8], [4.05, "pop", 1]],
+  5: [[1.2, "whoosh", 0.6]],
+  6: [[0.3, "sweep_down", 0.5], [2.7, "dudung", 1], [2.8, "pop", 0.9]],
+  7: [[1.9, "ttaeng", 1.1], [3.2, "wrong", 0.9]],
+  8: [[0.4, "rise", 0.9], [2.7, "warn", 1], [3.6, "question", 0.9]],
+  9: [[0.1, "fall", 1], [1.9, "dudung", 1.1]],
+  10: [[0.15, "open", 0.9]],
+  12: [[0.75, "ttaeng", 0.6], [1.25, "ttaeng", 0.6], [1.75, "ttaeng", 0.7], [1.85, "ding", 1]],
+};
+// 화면에서 하나씩 일어나는 일은 소리도 하나씩 — 장면 전환 · 성적표 칸 · 달력 · 정전 · 층
+SHOTS.forEach((s) => {
+  const L = (SFX_LOCAL[s.no] = SFX_LOCAL[s.no] || []);
+  if (s.start > 0) L.push([0, "swipe", 0.6]);
+  if (s.card) s.card.forEach((v, i) => {
+    if (v === "●") L.push([s.fill ? s.fill[i] : 0.45 + i * 0.12, s.fill ? "check" : "cell", s.fill ? 1 : 0.6]);
+    if (v === "○") L.push([s.beat + 0.15 + i * 0.08, "cell", 0.8]);
+  });
+});
+for (let d = 0; d < 8; d++) SFX_LOCAL[4].push([+(2.2 + 0.2 + d * 0.32).toFixed(2), "tick", 0.6]);     // 달력 넘김
+for (let d = 0; d < 7; d++) SFX_LOCAL[9].push([+(0.8 + d * 0.36).toFixed(2), "tick_lo", 0.8]);      // 불 꺼짐
+
+// ======================================================================
+const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js";
+const W = 1080, H = 1920;
+const $ = (s) => document.querySelector(s);
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const eOut = (k) => 1 - Math.pow(1 - clamp(k), 3);
+const eBack = (k) => { k = clamp(k); const c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+const smooth = (a, b, v) => { const k = clamp((v - a) / (b - a)); return k * k * (3 - 2 * k); };
+const pop = (t0, v, d = 0.35) => eBack((v - t0) / d);
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
+window.DURATION = SHOTS[SHOTS.length - 1].end;
+window.AUDIO = "audio.wav";   // 효과음 트랙(sound-kit 로 합성, window.SFX 시각 그대로)
+window.TIMELINE = SHOTS.map((s) => ({ no: s.no, start: s.start, end: s.end, caption: [s.cap[0], s.cap[1]].filter(Boolean).join(" → ") }));
+window.READY = false;
+
+const inFrame = window.self !== window.top;
+const auto = navigator.webdriver || new URLSearchParams(location.search).has("still") || inFrame;
+function fit() { const uiH = auto ? 0 : 44; const k = Math.min(innerWidth / W, (innerHeight - uiH) / H, 1); $("#stage").style.transform = `scale(${k})`; }
+addEventListener("resize", fit); fit();
+if (auto) $("#ui").style.display = "none";
+
+let THREE;
+try { THREE = await import(THREE_URL); }
+catch (e) { const m = $("#msg"); m.style.display = "flex"; m.textContent = "3D 라이브러리(three.js)를 불러오지 못했습니다. 인터넷 연결을 확인하고 로컬 서버로 열어 주세요."; window.render = () => {}; window.READY = true; throw e; }
+
+// ---------- 렌더러 · 공통 ----------
+const renderer = new THREE.WebGLRenderer({ canvas: $("#gl"), antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, W / H, 0.1, 2000);
+const hemi = new THREE.HemisphereLight("#e4ecf4", "#6d6152", 1.0); scene.add(hemi);
+const sun = new THREE.DirectionalLight("#ffd8a8", 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 500 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; scene.add(sun, sun.target);
+scene.fog = new THREE.FogExp2("#cfd8e0", 0.003);
+// 금속(청동 · 알루미늄 · 철골)이 비칠 거리 — 코드로 만든 작은 방 빛
+{
+  const es = new THREE.Scene(); es.background = new THREE.Color("#7d8796");
+  const add = (c, x, y, z, w, h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); es.add(m); };
+  add("#ffffff", 0, 9, 0, 12, 12); add("#ffe2b8", 9, 3, 4, 7, 5); add("#bcd2ff", -9, 2, -4, 7, 5); add("#2e3138", 0, -9, 0, 24, 24);
+  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(es, 0.04).texture;
+}
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const mat = (c, r = 0.8, m = 0, x = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, flatShading: true, ...x });
+function geoBox(w, h, d) { const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); return g; }
+function box(p, w, h, d, m, x = 0, y = 0, z = 0, cast = true) {
+  const o = new THREE.Mesh(geoBox(w, h, d), m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; p.add(o); return o;
+}
+function cyl(p, rt, rb, h, m, x = 0, y = 0, z = 0, seg = 10) {
+  const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(0, h / 2, 0);
+  const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; p.add(o); return o;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function noiseTex(base, kind, rep, seed) {
+  const t = canvasTex(256, 256, (g) => {
+    const r = rng(seed); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) { const v = r() < .5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${0.03 + r() * 0.04})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
+    g.strokeStyle = "rgba(0,0,0,.10)"; g.lineWidth = 2;
+    if (kind === "tile") for (let p = 0; p <= 256; p += 32) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 256); g.moveTo(0, p); g.lineTo(256, p); g.stroke(); }
+    if (kind === "plank") for (let p = 0; p <= 256; p += 32) { g.beginPath(); g.moveTo(0, p); g.lineTo(256, p); g.stroke(); g.beginPath(); const x = (p * 37) % 256; g.moveTo(x, p); g.lineTo(x, p + 32); g.stroke(); }
+    if (kind === "brick") for (let y = 0, j = 0; y <= 256; y += 24, j++) { g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke(); for (let x = (j % 2) * 32; x < 256; x += 64) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 24); g.stroke(); } }
+    if (kind === "weave") { for (let y = 0; y < 256; y += 16) for (let x = 0; x < 256; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? "rgba(255,255,255,.08)" : "rgba(0,0,0,.25)"; g.fillRect(x, y, 16, 16); } }
+  });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return t;
+}
+function textTex(lines, { w = 512, h = 256, bg = "#fff", fg = "#222", size = 90, sub = "" } = {}) {
+  return canvasTex(w, h, (g) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `900 ${size}px "Malgun Gothic", sans-serif`; g.fillText(lines, w / 2, sub ? h * 0.42 : h / 2);
+    if (sub) { g.font = `700 ${size * 0.34}px "Malgun Gothic", sans-serif`; g.fillStyle = "#8a5a00"; g.fillText(sub, w / 2, h * 0.8); }
+  });
+}
+function gradTex(top, bot, glow) {
+  return canvasTex(4, 512, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, top); if (glow) gr.addColorStop(0.62, glow); gr.addColorStop(1, bot);
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+}
+// 건물 벽(창문 줄) — 낮 · 밤
+const facadeCache = {};
+function facade(base, seed = 1) {
+  const key = base + seed; if (facadeCache[key]) return facadeCache[key];
+  const r = rng(seed);
+  const lit = [];
+  const map = canvasTex(128, 128, (g) => {
+    g.fillStyle = base; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 900; i++) { const v = r() < .5 ? 0 : 255; g.fillStyle = `rgba(${v},${v},${v},${0.04 + r() * 0.05})`; g.fillRect(r() * 128, r() * 128, 2, 2); }
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = "rgba(25,32,44,.78)"; g.fillRect(x * 32 + 9, y * 32 + 8, 14, 17); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(x * 32 + 9, y * 32 + 8, 14, 3); lit.push(r() < 0.72); }
+  });
+  const emi = canvasTex(128, 128, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, 128, 128); let i = 0; for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { if (lit[i++]) { g.fillStyle = "#fff"; g.fillRect(x * 32 + 9, y * 32 + 8, 14, 17); } } });
+  map.wrapS = map.wrapT = emi.wrapS = emi.wrapT = THREE.RepeatWrapping;
+  return (facadeCache[key] = { map, emi });
+}
+function building(p, w, h, d, base, x, z, { seed = 1, roof = null, night = false, metal = 0 } = {}) {
+  const f = facade(base, seed);
+  const m = f.map.clone(); m.repeat.set(Math.max(1, Math.round(w / 3)) / 4, Math.max(1, Math.round(h / 3.2)) / 4); m.needsUpdate = true;
+  const side = new THREE.MeshStandardMaterial({ map: m, roughness: 0.85, metalness: metal, flatShading: true });
+  if (night) { const e = f.emi.clone(); e.repeat.copy(m.repeat); e.needsUpdate = true; side.emissiveMap = e; side.emissive = new THREE.Color("#ffcf7a"); side.emissiveIntensity = 1.3; }
+  const top = mat(roof || new THREE.Color(base).multiplyScalar(0.82), 0.9, metal);
+  const o = new THREE.Mesh(geoBox(w, h, d), [side, side, top, top, side, side]);
+  o.position.set(x, 0, z); o.castShadow = o.receiveShadow = true; p.add(o); return o;
+}
+function makeCity(p, { seed = 3, grid = 9, pitch = 16, palette = ["#b9b2a4"], hMin = 5, hMax = 40, skip = null, night = false, metal = 0, ground = "#b9ad94" }) {
+  const r = rng(seed), out = [], mid = (grid - 1) / 2;
+  const slab = mat(ground, 0.95);
+  for (let bx = 0; bx < grid; bx++) for (let bz = 0; bz < grid; bz++) {
+    const cx = (bx - mid) * pitch, cz = (bz - mid) * pitch;
+    if (skip && skip(bx - mid, bz - mid)) continue;
+    box(p, pitch * 0.78, 0.15, pitch * 0.78, slab, cx, 0, cz, false);
+    const q = pitch * 0.2;
+    for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      if (r() < 0.1) continue;
+      const w = pitch * (0.26 + r() * 0.1), d = pitch * (0.26 + r() * 0.1), h = hMin + Math.pow(r(), 1.8) * (hMax - hMin);
+      const base = palette[Math.floor(r() * palette.length)];
+      const o = building(p, w, h, d, base, cx + dx * q, cz + dz * q, { seed: 1 + Math.floor(r() * 4), night, metal });
+      o.position.y = 0.15;
+      if (r() < 0.45) box(o, w * 0.3, 1.2 + r() * 1.5, d * 0.3, mat("#8d949e", 0.7), (r() - .5) * w * 0.4, h, (r() - .5) * d * 0.4);
+      out.push({ o, x: o.position.x, z: o.position.z, h, w, d, dist: Math.hypot(o.position.x, o.position.z), r: r() });
+    }
+  }
+  return out;
+}
+function person(p, { body = "#5a6b8a", hat = null, skin = "#f1d2b6", s = 1, x = 0, z = 0, ry = 0 } = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; g.scale.setScalar(s);
+  const bm = mat(body, 0.7), sk = mat(skin, 0.7), dk = mat("#20232a", 0.5);
+  const legG = new THREE.CapsuleGeometry(0.09, 0.42, 3, 6);
+  const l1 = new THREE.Mesh(legG, dk), l2 = new THREE.Mesh(legG, dk); l1.position.set(-0.11, 0.3, 0); l2.position.set(0.11, 0.3, 0);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.55, 4, 8), bm); torso.position.y = 0.92;
+  const headG = new THREE.Group(); headG.position.y = 1.5;
+  const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.21, 1), sk);
+  const eG = new THREE.SphereGeometry(0.03, 8, 6); const e1 = new THREE.Mesh(eG, dk), e2 = new THREE.Mesh(eG, dk);
+  e1.position.set(-0.075, 0.03, 0.19); e2.position.set(0.075, 0.03, 0.19); headG.add(head, e1, e2);
+  if (hat) { const h1 = new THREE.Mesh(new THREE.SphereGeometry(0.235, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), mat(hat, 0.5)); h1.position.y = 0.04; const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.03, 12), mat(hat, 0.5)); brim.position.y = 0.04; headG.add(h1, brim); }
+  const armG = new THREE.CapsuleGeometry(0.075, 0.42, 3, 6);
+  const a1 = new THREE.Group(), a2 = new THREE.Group(); a1.position.set(-0.36, 1.2, 0); a2.position.set(0.36, 1.2, 0);
+  const am1 = new THREE.Mesh(armG, bm), am2 = new THREE.Mesh(armG, bm); am1.position.y = -0.26; am2.position.y = -0.26; a1.add(am1); a2.add(am2);
+  [l1, l2, torso, head, am1, am2].forEach((m) => (m.castShadow = true));
+  g.add(l1, l2, torso, headG, a1, a2); p.add(g);
+  g.userData = { head: headG, armL: a1, armR: a2 }; return g;
+}
+const HERO = "#ffc23a";   // 주인공(노란 비옷) — 가까운 장면마다
+
+// ======================================================================
+// 장면 세트 — 세트마다 group 하나. render(t) 가 지금 장면의 세트만 보이게 하고 update(local) 를 부른다.
+// ======================================================================
+const SETS = {};
+function env(o) { return Object.assign({ top: "#9fc0dc", bot: "#e9e1d0", glow: null, fog: "#dcd6c8", fogD: 0.004, hemi: 1.0, sunC: "#ffd8a8", sunI: 2.4, sunP: [80, 60, 50], exp: 1.05, envI: 0.7 }, o); }
+
+// ---------- #1 낯선 서울: 나무 · 돌 · 청동 도시가 솟아오른다 ----------
+{
+  const g = new THREE.Group();
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat("#a89b80", 0.95, 0, { map: noiseTex("#a89b80", "tile", 80, 4) }));
+  gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; g.add(gr);
+  const city = makeCity(g, { seed: 11, grid: 9, pitch: 16, palette: ["#9a6436", "#b07a44", "#9a9ea3", "#b4b6b0", "#5f9e80", "#6fae8e"], hMin: 6, hMax: 46, ground: "#c3b79e" });
+  // 남쪽 언덕(흙)
+  const hill = new THREE.Mesh(new THREE.IcosahedronGeometry(60, 1), mat("#7f8f5e", 0.95)); hill.scale.set(1.6, 0.45, 1); hill.position.set(-30, -8, -170); g.add(hill);
+  SETS[1] = { g, env: env({ top: "#86a9c9", bot: "#f2dcb8", glow: "#f6e3c2", fog: "#e8dcc4", fogD: 0.0032, sunP: [-70, 45, 60], sunI: 2.6 }),
+    update(l) {
+      city.forEach((b) => { const k = lerp(0.25, 1, eBack((l + 0.1 - b.dist / 150) / 0.55)); b.o.scale.set(1, Math.max(0.001, k), 1); });
+      const k = eOut(l / 3);
+      camera.position.set(lerp(-10, 44, k), lerp(170, 78, k), lerp(210, 128, k)); camera.lookAt(0, lerp(0, 6, k), 0); camera.fov = 42;
+    } };
+}
+
+// ---------- #2 대장간: 불이 꺼지고 도장이 찍힌다 ----------
+{
+  const g = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), mat("#6b4a30", 0.9, 0, { map: noiseTex("#6b4a30", "plank", 8, 5) })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+  const wallM = mat("#7c7066", 0.95, 0, { map: noiseTex("#7c7066", "brick", 3, 6) });
+  box(g, 16, 7, 0.5, wallM, 0, 0, -3.2); box(g, 0.5, 7, 12, wallM, -5.5, 0, 1);
+  const stone = mat("#6e655d", 0.9);
+  box(g, 3.2, 1.2, 2, stone, -2.2, 0, -1.8); box(g, 2.6, 0.5, 1.6, mat("#4d4640", 0.9), -2.2, 3.2, -1.9); box(g, 1.2, 3, 1, stone, -2.2, 3.6, -2.2);
+  const coalM = mat("#ff6a2a", 0.6, 0, { emissive: new THREE.Color("#ff4a10"), emissiveIntensity: 1.5 });
+  const coals = []; { const r = rng(21); for (let i = 0; i < 14; i++) coals.push(box(g, 0.25, 0.18, 0.25, coalM, -3.3 + r() * 2.2, 1.2, -2.5 + r() * 1.3, false)); }
+  const flameM = new THREE.MeshBasicMaterial({ color: "#ffb040", transparent: true, opacity: 0.9 });
+  const flames = []; for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.2, 6), flameM); f.position.set(-3.1 + i * 0.36, 1.85, -1.9 + (i % 2) * 0.3); g.add(f); flames.push(f); }
+  const fireL = new THREE.PointLight("#ff8a3a", 40, 12, 1.6); fireL.position.set(-2.2, 2.3, -1.2); g.add(fireL);
+  // 돌 모루 · 나무 망치
+  box(g, 0.7, 0.6, 0.7, mat("#8a8580", 0.85), 1.3, 0, 0.2); box(g, 1.6, 0.38, 0.62, mat("#9a948e", 0.85), 1.3, 0.6, 0.2);
+  const hm = new THREE.Group(); hm.position.set(1.2, 0.98, 0.25); hm.rotation.y = 0.5; g.add(hm);
+  box(hm, 0.9, 0.08, 0.08, mat("#8a5a30"), 0, 0, 0); box(hm, 0.22, 0.2, 0.2, mat("#b5833f", 0.4, 0.6), 0.45, 0, 0);
+  const smith = person(g, { body: "#6a4a32", x: 0.4, z: 1.3, ry: 2.4, s: 1.05 });
+  const smoke = []; const smM = new THREE.MeshStandardMaterial({ color: "#9a9a9a", transparent: true, opacity: 0.5, flatShading: true });
+  for (let i = 0; i < 8; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), smM.clone()); g.add(s); smoke.push(s); }
+  SETS[2] = { g, env: env({ top: "#2a221e", bot: "#4a3a30", fog: "#2a221e", fogD: 0.02, hemi: 0.35, sunC: "#a0b4d0", sunI: 0.7, sunP: [20, 30, 30], exp: 1.1, envI: 0.2 }),
+    update(l, t) {
+      const f = 1 - smooth(0.4, 1.3, l);
+      flames.forEach((m, i) => { const s = f * (0.75 + 0.3 * Math.sin(t * 19 + i * 2.1)); m.scale.set(Math.max(s, 0.001), Math.max(s * (1 + 0.2 * Math.sin(t * 23 + i)), 0.001), Math.max(s, 0.001)); });
+      flameM.opacity = 0.9 * f; fireL.intensity = 40 * f + 2;
+      coals.forEach((c, i) => (c.material.emissiveIntensity = 1.5 * f + 0.05));
+      smoke.forEach((s, i) => { const a = l - 0.8 - i * 0.18; const v = a > 0; s.visible = v; if (!v) return;
+        s.position.set(-2.2 + Math.sin(i * 3) * 0.4, 1.6 + a * 1.4, -1.8 + Math.cos(i * 2) * 0.3); s.scale.setScalar(0.6 + a * 0.8); s.material.opacity = 0.55 * (1 - clamp(a / 2.5)); });
+      smith.userData.head.rotation.x = 0.5 * smooth(1.0, 1.8, l);
+      const k = ease(clamp(l / 4));
+      camera.position.set(lerp(5.4, 3.6, k), lerp(3.4, 2.5, k), lerp(7.6, 5.3, k)); camera.lookAt(-0.5, 1.3, -0.6); camera.fov = 46;
+    } };
+}
+
+// ---------- #3 부엌: 청동 칼 · 냄비 진열장, 값표가 커진다 ----------
+{
+  const g = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), mat("#d8d2c4", 0.8, 0, { map: noiseTex("#d8d2c4", "tile", 10, 7) })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+  box(g, 14, 6, 0.4, mat("#cfe1d6", 0.85, 0, { map: noiseTex("#cfe1d6", "tile", 4, 8) }), 0, 0, -2.2);
+  box(g, 6.4, 0.95, 1.5, mat("#8a5a30", 0.75, 0, { map: noiseTex("#8a5a30", "plank", 2, 9) }), 0, 0, -1.2);
+  box(g, 6.6, 0.08, 1.6, mat("#e9e4da", 0.5), 0, 0.95, -1.2);
+  // 진열장(유리 + 청동 테)
+  const cx = 0, cy = 1.03, cz = -1.2, cw = 3.0, ch = 1.9, cd = 1.1;
+  const glass = new THREE.Mesh(geoBox(cw, ch, cd), new THREE.MeshStandardMaterial({ color: "#e8fff4", transparent: true, opacity: 0.13, roughness: 0.05, metalness: 0.1, depthWrite: false }));
+  glass.position.set(cx, cy, cz); g.add(glass);
+  const fr = mat("#b5833f", 0.35, 0.7);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, 0.07, ch, 0.07, fr, cx + sx * cw / 2, cy, cz + sz * cd / 2);
+  for (const y of [0, ch]) { box(g, cw, 0.07, 0.07, fr, cx, cy + y, cz + cd / 2); box(g, cw, 0.07, 0.07, fr, cx, cy + y, cz - cd / 2); }
+  box(g, cw - 0.1, 0.04, cd - 0.1, new THREE.MeshStandardMaterial({ color: "#e8fff4", transparent: true, opacity: 0.25 }), cx, cy + 0.95, cz, false);
+  const bronze = mat("#b5833f", 0.32, 0.75);
+  // 칼(위 칸)
+  const knife = new THREE.Group(); knife.position.set(-0.4, cy + 1.25, cz); knife.rotation.z = 0.12; g.add(knife);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.24, 0.04), bronze); blade.castShadow = true; knife.add(blade);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 3), bronze); tip.rotation.z = -Math.PI / 2; tip.position.x = 0.8; knife.add(tip);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.16, 0.1), mat("#5a3a20")); handle.position.x = -0.92; knife.add(handle);
+  // 냄비(아래 칸)
+  const pot = new THREE.Group(); pot.position.set(0.5, cy + 0.05, cz); g.add(pot);
+  cyl(pot, 0.45, 0.4, 0.55, bronze, 0, 0, 0, 14); cyl(pot, 0.5, 0.5, 0.06, bronze, 0, 0.55, 0, 14);
+  box(pot, 0.2, 0.08, 0.08, bronze, -0.55, 0.42, 0); box(pot, 0.2, 0.08, 0.08, bronze, 0.55, 0.42, 0);
+  for (let i = 0; i < 5; i++) { const s = new THREE.Mesh(new THREE.CircleGeometry(0.06 + i * 0.01, 6), mat("#5f9e80", 0.9)); s.position.set(-0.3 + i * 0.15, 0.15 + (i % 2) * 0.2, 0.46); pot.add(s); }
+  // 값표
+  const tagT1 = textTex("수십만 원", { sub: "어림값 · 예시", fg: "#222", size: 74 }), tagT2 = textTex("수십만 원", { sub: "어림값 · 예시", fg: "#d0402f", size: 74 });
+  const tagM = new THREE.MeshStandardMaterial({ map: tagT1, roughness: 0.8 });
+  const tag = new THREE.Group(); tag.position.set(0.95, cy + ch - 0.05, cz + cd / 2 + 0.03); g.add(tag);
+  const tagP = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.4), tagM); tagP.position.y = -0.38; tag.add(tagP);
+  const str = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.18, 0.01), mat("#333")); str.position.y = -0.09; tag.add(str);
+  // 주석 덩이(귀함) — 둘째 박자에 반짝
+  const tin = new THREE.Group(); tin.position.set(2.45, 1.03, -1.0); g.add(tin);
+  box(tin, 0.7, 0.1, 0.55, mat("#7a2030", 0.9), 0, 0, 0);
+  const tinM = mat("#dfe3e8", 0.25, 0.9, { emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0 });
+  box(tin, 0.4, 0.14, 0.22, tinM, 0, 0.1, 0);
+  const tinL = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.26), new THREE.MeshBasicMaterial({ map: textTex("주석", { w: 256, h: 112, size: 70, bg: "#fff" }) })); tinL.position.set(0, 0.55, 0.1); tin.add(tinL);
+  const cook = person(g, { body: HERO, x: -1.5, z: 0.6, ry: 0.6, s: 1.12 });
+  const lamp = new THREE.PointLight("#fff2d0", 8, 6, 1.5); lamp.position.set(0, 3.4, -0.4); g.add(lamp);
+  SETS[3] = { g, env: env({ top: "#cfe4d8", bot: "#9cc6ae", fog: "#bcd8c8", fogD: 0.03, hemi: 1.1, sunC: "#fff0d8", sunI: 1.8, sunP: [6, 10, 8] }),
+    update(l, t) {
+      const b = SHOTS[2].beat;
+      tag.rotation.z = Math.sin(l * 5) * 0.2 * Math.exp(-l * 0.6) + (l > b ? Math.sin((l - b) * 9) * 0.25 * Math.exp(-(l - b) * 2) : 0);
+      const s = l > b ? lerp(1, 1.35, pop(b, l, 0.4)) : 1; tag.scale.setScalar(s); tagM.map = l > b ? tagT2 : tagT1;
+      tin.visible = l > b + 0.5; tin.scale.setScalar(pop(b + 0.5, l, 0.4)); tinM.emissiveIntensity = 0.4 + 0.4 * Math.sin(t * 8);
+      cook.userData.head.rotation.y = l > b + 0.3 ? Math.sin((l - b) * 10) * 0.35 * Math.exp(-(l - b - 0.3) * 1.2) : 0;
+      cook.userData.armR.rotation.x = -0.9 * smooth(0.3, 0.9, l) * (1 - smooth(b, b + 0.6, l));
+      knife.rotation.y = Math.sin(t * 0.8) * 0.3;
+      const k = ease(clamp(l / 5)), a = lerp(-0.55, 0.25, k), rad = lerp(7.6, 6.0, k);
+      camera.position.set(Math.sin(a) * rad, lerp(2.8, 2.3, k), cz + Math.cos(a) * rad); camera.lookAt(0.4, 1.55, cz); camera.fov = 40;
+    } };
+}
+
+// ---------- #4 지하철: 나무 레일, 열차가 지나가며 닳고 인부들이 갈아 끼운다 ----------
+{
+  const g = new THREE.Group();
+  const gravel = mat("#4b443d", 0.95, 0, { map: noiseTex("#4b443d", "", 20, 10) });
+  box(g, 7, 0.1, 140, gravel, 0, -0.1, -50, false);
+  const wallM = mat("#6b5e52", 0.95, 0, { map: noiseTex("#6b5e52", "brick", 8, 11) });
+  box(g, 0.5, 5, 140, wallM, -3.4, 0, -50); box(g, 0.5, 5, 140, wallM, 4.6, 0, -50); box(g, 9, 0.4, 140, mat("#4a4038"), 0.6, 5, -50);
+  box(g, 2, 1.0, 140, mat("#8a7f70", 0.9, 0, { map: noiseTex("#8a7f70", "tile", 20, 12) }), 3.4, 0, -50); // 승강장
+  const lampM = mat("#fff6d8", 0.5, 0, { emissive: new THREE.Color("#ffe8b0"), emissiveIntensity: 1.6 });
+  for (let z = 15; z > -120; z -= 7) box(g, 0.4, 0.12, 2.2, lampM, 0.6, 4.86, z, false);
+  const sleeper = mat("#5a3e26", 0.9);
+  for (let z = 15; z > -120; z -= 0.9) box(g, 2.6, 0.16, 0.32, sleeper, 0, 0, z);
+  const railM = mat("#a8703c", 0.85, 0, { map: noiseTex("#a8703c", "plank", 1, 13) });
+  for (const x of [-0.72, 0.72]) box(g, 0.2, 0.24, 130, railM, x, 0.16, -62);           // 먼 레일
+  const wornM = mat("#a8703c", 0.9); const worn = [-0.72, 0.72].map((x) => box(g, 0.2, 0.24, 6, wornM, x, 0.16, 6));  // 갈아 끼울 토막
+  const fresh = [-0.72, 0.72].map((x) => box(g, 0.2, 0.24, 6, mat("#e2b47a", 0.8), x, 0.16, 6));
+  // 열차
+  const train = new THREE.Group(); g.add(train);
+  for (let c = 0; c < 3; c++) {
+    const car = building(train, 2.7, 2.6, 13, "#8f8576", 0, -c * 13.6, { seed: 2, metal: 0.1 }); car.position.y = 0.4;
+    box(car, 2.75, 0.3, 13.05, mat("#c0392b", 0.6), 0, 0.5, 0);
+  }
+  box(train, 2.4, 1.0, 0.1, mat("#fff8d0", 0.4, 0, { emissive: new THREE.Color("#fff2b0"), emissiveIntensity: 2 }), 0, 1.6, 6.55);
+  const chips = []; { const r = rng(31); for (let i = 0; i < 26; i++) { const c = box(g, 0.08, 0.04, 0.16, mat("#d9a66a"), 0, 0, 0, false); c.userData = { x: (r() < .5 ? -0.72 : 0.72), z: 3 + r() * 6, vx: (r() - .5) * 2, vy: 1.5 + r() * 2, t0: 0.5 + r() * 1.1 }; chips.push(c); } }
+  const workers = [person(g, { body: HERO, hat: "#f5f5f5", x: 1.9, z: 6.5, ry: -1.6 }), person(g, { body: "#9bd13b", hat: "#f5f5f5", x: -1.7, z: 8.3, ry: 1.5 }), person(g, { body: "#9bd13b", hat: "#f5f5f5", x: -1.8, z: 4.6, ry: 1.6 })];
+  const tl = new THREE.PointLight("#ffe7b0", 25, 14, 1.4); g.add(tl);
+  SETS[4] = { g, env: env({ top: "#1d1a18", bot: "#3a322c", fog: "#241f1b", fogD: 0.03, hemi: 0.7, sunC: "#ffe0b0", sunI: 1.1, sunP: [3, 20, 10], exp: 1.2, envI: 0.3 }),
+    update(l) {
+      const b = SHOTS[3].beat;
+      const zt = lerp(-95, 60, smooth(0.15, 2.05, l)); train.position.z = zt; train.visible = l < 2.1;
+      tl.position.set(0, 2.5, zt + 9); tl.intensity = l < 2.1 ? 25 : 0;
+      const wear = smooth(0.6, 2.0, l);
+      worn.forEach((w) => { w.scale.y = lerp(1, 0.45, wear); w.material.color.set("#a8703c").lerp(new THREE.Color("#4a3320"), wear * 0.7);
+        const lift = smooth(b + 0.5, b + 1.0, l); w.position.y = 0.16 + lift * 1.3; w.position.x = Math.sign(w.position.x) * (0.72 + lift * 1.2); w.rotation.z = lift * 0.6 * Math.sign(w.position.x); w.visible = l < b + 1.4; });
+      fresh.forEach((f) => { const k = smooth(b + 1.1, b + 1.9, l); f.visible = l > b + 1.0; f.position.y = lerp(1.6, 0.16, eOut(k)); });
+      chips.forEach((c) => { const u = c.userData, a = l - u.t0; c.visible = a > 0 && a < 1.2; if (!c.visible) return; c.position.set(u.x + u.vx * a, 0.4 + u.vy * a - 4.9 * a * a, u.z); c.rotation.set(a * 9, a * 7, 0); });
+      workers.forEach((w, i) => { const k = smooth(b - 0.2 + i * 0.12, b + 0.4 + i * 0.12, l); w.visible = k > 0; w.position.y = 0; w.userData.armL.rotation.x = w.userData.armR.rotation.x = -1.2 * k + Math.sin(l * 9 + i) * 0.4 * k * (l > b + 1.6 ? 1 : 0); w.rotation.x = 0; });
+      const k = ease(clamp(l / 5));
+      camera.position.set(lerp(2.9, 2.2, k), lerp(1.7, 2.6, k), lerp(14, 12, k)); camera.lookAt(lerp(0, -0.2, k), 0.6, lerp(-6, 3, k)); camera.fov = 52;
+    } };
+}
+
+// ---------- #5 돌 빌딩: 층이 쌓일수록 1층 벽이 두꺼워져 방이 사라진다(규모 터뜨리기) ----------
+{
+  const g = new THREE.Group();
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat("#a3a39c", 0.95, 0, { map: noiseTex("#a3a39c", "tile", 90, 14) })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; g.add(gr);
+  makeCity(g, { seed: 15, grid: 11, pitch: 18, palette: ["#9a9ea3", "#a9aca8", "#8f949a", "#b8b6ae"], hMin: 4, hMax: 11, skip: (a, b) => Math.abs(a) <= 1 && Math.abs(b) <= 1, ground: "#b6b3aa" });
+  const FW = 14, FH = 3.4, N = 16;
+  const stoneM = (i) => building(g, FW - i * 0.32, FH, FW - i * 0.32, i % 2 ? "#9da2a8" : "#959aa0", 0, 0, { seed: 3 });
+  const floors = []; for (let i = 1; i < N; i++) { const f = stoneM(i); floors.push(f); }
+  // 1층 단면(앞벽 없이 들여다보기)
+  const wallM = mat("#8f949a", 0.9, 0, { map: noiseTex("#8f949a", "brick", 2, 16) });
+  const wl = box(g, 1, FH, FW, wallM, 0, 0, 0), wr = box(g, 1, FH, FW, wallM, 0, 0, 0), wb = box(g, FW, FH, 1, wallM, 0, 0, -FW / 2 + 0.5);
+  const slab = box(g, FW, 0.3, FW, mat("#7d8288"), 0, FH - 0.3, 0);
+  const room = box(g, 1, 0.05, 1, mat("#d9c9a8", 0.9, 0, { map: noiseTex("#d9c9a8", "plank", 2, 17) }), 0, 0.02, 0, false);
+  const roomL = new THREE.PointLight("#ffe6b8", 12, 12, 1.5); roomL.position.set(0, 2.6, 1); g.add(roomL);
+  const tenant = person(g, { body: HERO, x: 0, z: 2.5, ry: 0.2, s: 1.1 });
+  const table = box(g, 1.2, 0.75, 0.7, mat("#8a5a30"), 1.6, 0, 0.5);
+  const dim = box(g, 1, 0.06, 0.25, mat("#d0402f", 0.6, 0, { emissive: new THREE.Color("#d0402f"), emissiveIntensity: 0.6 }), 0, 0.06, FW / 2 + 0.4, false);
+  SETS[5] = { g, env: env({ top: "#9fb2c4", bot: "#e2dfd6", fog: "#d9d8d2", fogD: 0.0035, sunP: [60, 50, 80], sunI: 2.5 }),
+    floorsAt(l) { return 1 + Math.floor(15 * ease(clamp((l - 0.5) / 4.6))); },
+    update(l) {
+      const n = this.floorsAt(l), nf = 1 + 15 * ease(clamp((l - 0.5) / 4.6));
+      floors.forEach((f, j) => { const i = j + 1; f.visible = i < n + 1 && i <= nf + 0.999; const a = clamp(nf - i + 1); f.position.y = i * FH + (1 - eOut(a)) * 6; });
+      const w = 0.5 + 0.38 * (nf - 1), inner = Math.max(FW - 2 * w, 0.6);
+      wl.scale.x = wr.scale.x = w; wl.position.x = -FW / 2 + w / 2; wr.position.x = FW / 2 - w / 2;
+      wb.scale.z = w; wb.position.z = -FW / 2 + w / 2;
+      room.scale.set(inner, 1, FW - w); room.position.z = w / 2;
+      dim.scale.x = w; dim.position.x = -FW / 2 + w / 2;
+      table.visible = inner > 4.2; tenant.position.x = 0; tenant.userData.armL.rotation.z = -0.6 * smooth(3.5, 4.5, l); tenant.userData.armR.rotation.z = 0.6 * smooth(3.5, 4.5, l);
+      const k = ease(smooth(1.0, 5.8, l));
+      camera.position.set(lerp(3, 26, k), lerp(2.6, 30, k), lerp(17, 118, k)); camera.lookAt(0, lerp(1.7, 25, k), 0); camera.fov = lerp(50, 40, k);
+    } };
+}
+
+// ---------- #6 한강: 촘촘한 돌 아치 다리, 배가 못 지나간다 ----------
+{
+  const g = new THREE.Group();
+  const wg = new THREE.PlaneGeometry(320, 120, 64, 24); wg.rotateX(-Math.PI / 2);
+  const water = new THREE.Mesh(wg, mat("#4f86b0", 0.25, 0.1)); water.receiveShadow = true; g.add(water);
+  const wpos = wg.attributes.position, wbase = Float32Array.from(wpos.array);
+  const bank = mat("#8f9a86", 0.95, 0, { map: noiseTex("#8f9a86", "tile", 30, 18) });
+  box(g, 400, 2, 200, bank, 0, -1, -160, false); box(g, 400, 2, 200, bank, 0, -1, 160, false);
+  box(g, 400, 2.4, 3, mat("#9a9ea3"), 0, -1, -61.5); box(g, 400, 2.4, 3, mat("#9a9ea3"), 0, -1, 61.5);
+  const cityN = new THREE.Group(); cityN.position.z = -100; g.add(cityN); makeCity(cityN, { seed: 19, grid: 9, pitch: 16, palette: ["#9a9ea3", "#a9aca8", "#b8b6ae"], hMin: 4, hMax: 18, ground: "#b6b3aa" });
+  const cityS = new THREE.Group(); cityS.position.z = 100; g.add(cityS); makeCity(cityS, { seed: 23, grid: 9, pitch: 16, palette: ["#9a9ea3", "#a9aca8", "#b8b6ae"], hMin: 4, hMax: 18, ground: "#b6b3aa" });
+  // 아치 한 칸(구멍 뚫린 판을 강 방향으로 밀어낸 것)
+  const sp = 5.2, wd = 7;
+  const sh = new THREE.Shape(); sh.moveTo(-sp / 2, -1); sh.lineTo(sp / 2, -1); sh.lineTo(sp / 2, 7.5); sh.lineTo(-sp / 2, 7.5); sh.lineTo(-sp / 2, -1);
+  const hole = new THREE.Path(); hole.moveTo(-1.7, -1); hole.lineTo(-1.7, 3.6); hole.absarc(0, 3.6, 1.7, Math.PI, 0, true); hole.lineTo(1.7, -1); hole.lineTo(-1.7, -1); sh.holes.push(hole);
+  const ag = new THREE.ExtrudeGeometry(sh, { depth: wd, bevelEnabled: false }); ag.translate(0, 0, -wd / 2); ag.rotateY(Math.PI / 2);
+  const archM = mat("#a2a6aa", 0.9, 0, { map: noiseTex("#a2a6aa", "brick", 0.25, 20) });
+  const arches = new THREE.InstancedMesh(ag, archM, 26); arches.castShadow = arches.receiveShadow = true;
+  { const o = new THREE.Object3D(); for (let i = 0; i < 26; i++) { o.position.set(0, 0, -65 + i * sp); o.updateMatrix(); arches.setMatrixAt(i, o.matrix); } }
+  g.add(arches); box(g, wd + 0.8, 0.5, 136, mat("#8c9196"), 0, 7.5, -1);
+  for (const x of [-wd / 2, wd / 2]) box(g, 0.4, 0.9, 136, mat("#9da1a6"), x, 8, -1);
+  // 배 + 주인공
+  const boat = new THREE.Group(); g.add(boat);
+  const hullS = new THREE.Shape(); hullS.moveTo(-5, 1.6); hullS.lineTo(-5, -1.6); hullS.lineTo(3, -1.6); hullS.lineTo(5.5, 0); hullS.lineTo(3, 1.6); hullS.lineTo(-5, 1.6);
+  const hg = new THREE.ExtrudeGeometry(hullS, { depth: 1.6, bevelEnabled: false }); hg.rotateX(-Math.PI / 2); hg.translate(0, -0.6, 0);
+  const hull = new THREE.Mesh(hg, mat("#e8e2d4", 0.6)); hull.castShadow = true; boat.add(hull);
+  box(boat, 3, 1.6, 2.4, mat("#ffffff", 0.6), -1.8, 1.0, 0); box(boat, 3.1, 0.2, 2.5, mat("#2d5a8a"), -1.8, 2.6, 0);
+  box(boat, 0.1, 2.6, 0.1, mat("#555"), -3.6, 1, 0); const flag = box(boat, 0.8, 0.5, 0.04, mat("#d0402f"), -3.2, 3.1, 0);
+  const sailor = person(boat, { body: HERO, x: 1.6, z: 0.3, ry: Math.PI / 2, s: 1.1 }); sailor.position.y = 1.0;
+  SETS[6] = { g, env: env({ top: "#7fa8cc", bot: "#e4ecf0", fog: "#d4dfe6", fogD: 0.0042, sunP: [-60, 40, 50] }),
+    boatX(l) { const b = SHOTS[5].beat; return l < b ? lerp(-70, -10.5, eOut(l / b)) : -10.5 - 1.2 * Math.sin((l - b) * 6) * Math.exp(-(l - b) * 2.5) - 0.4 * smooth(b, b + 0.4, l); },
+    update(l, t) {
+      for (let i = 0; i < wpos.count; i++) { const x = wbase[i * 3], z = wbase[i * 3 + 2]; wpos.array[i * 3 + 1] = 0.22 * Math.sin(x * 0.18 + t * 1.7) + 0.16 * Math.cos(z * 0.23 + t * 1.3); }
+      wpos.needsUpdate = true; wg.computeVertexNormals();
+      const b = SHOTS[5].beat, bx = this.boatX(l); boat.position.set(bx, 0.2 + 0.12 * Math.sin(t * 2.2), 0); boat.rotation.x = 0.04 * Math.sin(t * 1.6) + (l > b ? 0.1 * Math.sin((l - b) * 8) * Math.exp(-(l - b) * 2) : 0);
+      flag.rotation.y = Math.sin(t * 6) * 0.3; sailor.userData.armR.rotation.x = l > b ? -2.4 * smooth(b, b + 0.3, l) : 0;
+      const k1 = ease(clamp(l / b)), k2 = ease(smooth(b + 0.3, 6, l));
+      const near = V(bx - 24, 7.5, lerp(16, 13, k1)), far = V(-46, 58, 52);
+      camera.position.copy(near.lerp(far, k2)); camera.lookAt(lerp(bx + 22, 0, k2), lerp(3, 0, k2), lerp(-2, -4, k2)); camera.fov = 44;
+    } };
+}
+
+// ---------- #7 경매장: 탄소섬유 자동차, 값표 · 망치 ----------
+{
+  const g = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat("#24262b", 0.3, 0.3)); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+  for (let i = -6; i <= 6; i++) box(g, 1.6, 9, 0.4, mat(i % 2 ? "#2e3138" : "#34373f", 0.8), i * 1.7, 0, -7);
+  const banner = new THREE.Mesh(new THREE.PlaneGeometry(8, 1.4), new THREE.MeshBasicMaterial({ map: textTex("탄소섬유 자동차 경매", { w: 1024, h: 180, size: 96, bg: "#7a1f2b", fg: "#ffe6b0" }) }));
+  banner.position.set(0, 3.1, -6.7); g.add(banner);
+  const turn = cyl(g, 3.3, 3.4, 0.3, mat("#3a3d44", 0.4, 0.4), 0, 0, 0, 40);
+  const ringM = new THREE.Mesh(new THREE.TorusGeometry(3.35, 0.05, 6, 60), new THREE.MeshBasicMaterial({ color: "#ffd36b" })); ringM.rotation.x = Math.PI / 2; ringM.position.y = 0.3; g.add(ringM);
+  const car = new THREE.Group(); car.position.y = 0.3; g.add(car);
+  const carbonM = mat("#5a606c", 0.28, 0.45, { map: noiseTex("#5a606c", "weave", 3, 24) });
+  const bodyS = new THREE.Shape(); bodyS.moveTo(-2.3, 0.25); bodyS.lineTo(2.3, 0.25); bodyS.lineTo(2.45, 0.6); bodyS.lineTo(2.1, 0.95); bodyS.lineTo(0.9, 1.05); bodyS.lineTo(0.2, 1.55); bodyS.lineTo(-1.2, 1.55); bodyS.lineTo(-2.2, 1.0); bodyS.lineTo(-2.4, 0.6); bodyS.lineTo(-2.3, 0.25);
+  const bg2 = new THREE.ExtrudeGeometry(bodyS, { depth: 1.9, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1 }); bg2.translate(0, 0, -0.95);
+  const cb = new THREE.Mesh(bg2, carbonM); cb.castShadow = true; car.add(cb);
+  const glassM = mat("#1a2430", 0.08, 0.6); box(car, 1.5, 0.42, 1.96, glassM, -0.4, 1.08, 0);
+  for (const [x, z] of [[-1.45, 0.98], [1.45, 0.98], [-1.45, -0.98], [1.45, -0.98]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 16), mat("#111", 0.6)); w.rotation.x = Math.PI / 2; w.position.set(x, 0.42, z); w.castShadow = true; car.add(w); const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.34, 8), mat("#9aa3ad", 0.3, 0.8)); hub.rotation.x = Math.PI / 2; hub.position.copy(w.position); car.add(hub); }
+  box(car, 0.08, 0.14, 0.5, mat("#fff", 0.3, 0, { emissive: new THREE.Color("#fff6d0"), emissiveIntensity: 2 }), 2.42, 0.6, 0.6); box(car, 0.08, 0.14, 0.5, mat("#fff", 0.3, 0, { emissive: new THREE.Color("#fff6d0"), emissiveIntensity: 2 }), 2.42, 0.6, -0.6);
+  // 줄 울타리(청동 기둥)
+  for (let i = -3; i <= 3; i++) { cyl(g, 0.06, 0.08, 1.0, mat("#b5833f", 0.35, 0.7), i * 1.3, 0, 4.2, 8); if (i < 3) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.3, 6), mat("#9a1f2b")); r.rotation.z = Math.PI / 2; r.position.set(i * 1.3 + 0.65, 0.85, 4.2); g.add(r); } }
+  // 응찰자(뒷모습) + 번호판
+  const bidders = []; { const r = rng(41); for (let i = 0; i < 8; i++) { const p = person(g, { body: ["#2d3a5a", "#5a2d3a", "#3a5a2d", "#555"][i % 4], x: -3.6 + (i % 4) * 2.4 + (i > 3 ? 1.2 : 0), z: 6.2 + (i > 3 ? 1.6 : 0), ry: Math.PI + (r() - .5) * 0.3 });
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: textTex(String(i + 11), { w: 128, h: 128, size: 70 }), side: THREE.DoubleSide })); pad.position.set(0, -0.7, 0.05); p.userData.armR.add(pad);
+    p.userData.t0 = 0.3 + r() * 1.4; bidders.push(p); } }
+  const spot = new THREE.SpotLight("#fff2dd", 220, 30, 0.45, 0.5, 1.4); spot.position.set(0, 11, 3); spot.target.position.set(0, 0.5, 0); spot.castShadow = true; g.add(spot, spot.target);
+  SETS[7] = { g, env: env({ top: "#14161b", bot: "#2a2d35", fog: "#14161b", fogD: 0.03, hemi: 0.45, sunI: 0.5, sunP: [10, 20, 20], exp: 1.2, envI: 0.6 }),
+    update(l, t) {
+      car.rotation.y = 0.6 + t * 0.45; turn.rotation.y = car.rotation.y;
+      bidders.forEach((p) => { const k = smooth(p.userData.t0, p.userData.t0 + 0.25, l) * (1 - smooth(SHOTS[6].beat + 0.2, SHOTS[6].beat + 0.6, l)); p.userData.armR.rotation.x = Math.PI * 0.95 * k; });
+      const k = ease(clamp(l / 5));
+      camera.position.set(lerp(8.5, -5.5, k), lerp(5.6, 5.0, k), lerp(10.5, 11, k)); camera.lookAt(0, 0.2, 0.6); camera.fov = 40;
+    } };
+}
+
+// ---------- #8 알루미늄 공장이 전기를 끌어다 쓰고, 발전기 속 «철심» 자리가 비어 있다 ----------
+{
+  const g = new THREE.Group();
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), mat("#a9aeb2", 0.95, 0, { map: noiseTex("#a9aeb2", "tile", 80, 25) })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; g.add(gr);
+  const aluM = mat("#c9d0d8", 0.35, 0.6);
+  const halls = [];
+  for (let i = 0; i < 3; i++) {
+    const z = -6 + i * 9; const h = box(g, 36, 6, 7, aluM, 6, 0, z);
+    for (let s = 0; s < 6; s++) { const tri = new THREE.Shape(); tri.moveTo(0, 0); tri.lineTo(6, 0); tri.lineTo(6, 2.4); tri.lineTo(0, 0);
+      const tg = new THREE.ExtrudeGeometry(tri, { depth: 7, bevelEnabled: false }); tg.translate(-3, 0, -3.5); const m = new THREE.Mesh(tg, aluM); m.position.set(-9 + s * 6, 6, z); m.castShadow = true; g.add(m); }
+    const glowM = mat("#ff8a3a", 0.6, 0, { emissive: new THREE.Color("#ff6a1a"), emissiveIntensity: 1.6 }); halls.push(glowM);
+    box(g, 34, 0.6, 0.1, glowM, 6, 1.2, z + 3.52, false);
+  }
+  const chimneys = [cyl(g, 0.9, 1.1, 16, mat("#b9c0c8", 0.5, 0.5), 22, 0, 10), cyl(g, 0.9, 1.1, 14, mat("#b9c0c8", 0.5, 0.5), 22, 0, -8)];
+  const steam = []; const stM = new THREE.MeshStandardMaterial({ color: "#f4f4f4", transparent: true, opacity: 0.6, flatShading: true });
+  for (let i = 0; i < 10; i++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 0), stM.clone()); g.add(s); steam.push(s); }
+  // 발전소 + 발전기(안이 보이게 열어 둠)
+  const GX = -36, GZ = -30;
+  box(g, 16, 9, 12, mat("#b8b6ae", 0.85, 0, { map: noiseTex("#b8b6ae", "brick", 4, 26) }), GX, 0, GZ - 4);
+  const gen = new THREE.Group(); gen.position.set(GX, 0, GZ + 4); g.add(gen);
+  box(gen, 6, 0.8, 5, mat("#6d737a"), 0, 0, 0);
+  const coilM = mat("#c77a3a", 0.4, 0.7);
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; const c = box(gen, 0.6, 0.5, 4, coilM, Math.cos(a) * 2.1, 3 + Math.sin(a) * 2.1 - 0.25, 0); c.rotation.z = a; }
+  const coreM = new THREE.MeshBasicMaterial({ color: "#ff5a3c", wireframe: true, transparent: true, opacity: 0.8 });
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 4.2, 14, 3, true), coreM); core.rotation.x = Math.PI / 2; core.position.y = 3; gen.add(core);
+  // 나무 전봇대 + 전선 + 흐르는 전기
+  const poleM = mat("#7a5230", 0.9);
+  const pts = [V(GX + 3, 6.5, GZ + 4), V(-18, 8, -14), V(-4, 8, -4), V(8, 7.2, 3)];
+  pts.slice(1).forEach((p) => { cyl(g, 0.18, 0.24, p.y + 0.6, poleM, p.x, 0, p.z, 6); box(g, 2.6, 0.2, 0.2, poleM, p.x, p.y, p.z); });
+  const wires = [], pulses = [];
+  const pulseM = new THREE.MeshBasicMaterial({ color: "#fff27a" });
+  for (const off of [-1, 0, 1]) {
+    const cp = []; for (let i = 0; i < pts.length - 1; i++) { const a = pts[i].clone().add(V(0, 0, off * 1.1)), b = pts[i + 1].clone().add(V(0, 0, off * 1.1)); for (let s = 0; s < 8; s++) { const k = s / 8; cp.push(a.clone().lerp(b, k).add(V(0, -Math.sin(k * Math.PI) * 1.2, 0))); } }
+    cp.push(pts[pts.length - 1].clone().add(V(0, 0, off * 1.1)));
+    const curve = new THREE.CatmullRomCurve3(cp); wires.push(curve);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 120, 0.06, 5), mat("#2a2a2a")));
+    for (let i = 0; i < 7; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), pulseM); g.add(p); pulses.push({ p, curve, u: i / 7 }); }
+  }
+  SETS[8] = { g, env: env({ top: "#8eaacb", bot: "#e6e9ec", fog: "#dde2e6", fogD: 0.0045, sunP: [50, 45, 70], sunI: 2.5 }),
+    update(l, t) {
+      halls.forEach((m, i) => (m.emissiveIntensity = 1.2 + 0.6 * Math.sin(t * 6 + i)));
+      steam.forEach((s, i) => { const c = chimneys[i % 2], a = ((t * 0.5 + i * 0.37) % 1.8); s.position.set(c.position.x + a * 2.5, c.position.y + (i % 2 ? 14 : 16) + a * 6, c.position.z); s.scale.setScalar(0.6 + a); s.material.opacity = 0.6 * (1 - a / 1.8); });
+      const speed = 0.25 + 0.5 * smooth(0, SHOTS[7].beat, l);
+      pulses.forEach((q) => { q.p.position.copy(q.curve.getPointAt((q.u + t * speed) % 1)); });
+      coreM.opacity = 0.35 + 0.45 * Math.abs(Math.sin(t * 4)); core.visible = l > 3.4;
+      const k = ease(smooth(2.6, 5.8, l));
+      const a = V(lerp(40, 30, ease(clamp(l / 2.6))), 32, 48), b = V(GX + 10, 6, GZ + 18);
+      camera.position.copy(a.lerp(b, k)); camera.lookAt(lerp(2, GX, k), lerp(4, 3, k), lerp(0, GZ + 4, k)); camera.fov = 42;
+    } };
+}
+
+// ---------- #9 정전: 발전기가 멈추고 불이 하나씩 꺼진다(반전) ----------
+{
+  const g = new THREE.Group();
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat("#2a2e38", 0.95, 0, { map: noiseTex("#2a2e38", "tile", 80, 27) })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; g.add(gr);
+  const city = makeCity(g, { seed: 29, grid: 9, pitch: 16, palette: ["#5a6070", "#6a6f7a", "#4f5564", "#77756f"], hMin: 6, hMax: 44, night: true, ground: "#3a3e48" });
+  const PX = -38, PZ = 80;
+  const plant = new THREE.Group(); plant.position.set(PX, 0, PZ); g.add(plant);
+  box(plant, 14, 8, 10, mat("#4a4f5a"), 0, 0, 0); cyl(plant, 1.5, 1.8, 20, mat("#555b66"), 5, 0, -3);
+  const rotor = new THREE.Group(); rotor.position.set(-2, 6, 6); plant.add(rotor);
+  for (let i = 0; i < 4; i++) { const bl = box(rotor, 0.5, 5, 0.3, mat("#9aa3ad", 0.4, 0.6), 0, 0, 0); bl.rotation.z = (i / 4) * Math.PI * 2; }
+  const warnM = new THREE.MeshBasicMaterial({ color: "#ff3a2a" }); box(plant, 0.8, 0.5, 0.8, warnM, -5, 8, 3, false);
+  const spark = []; for (let i = 0; i < 10; i++) { const s = box(plant, 0.15, 0.15, 0.15, new THREE.MeshBasicMaterial({ color: "#fff27a" }), 0, 0, 0, false); spark.push(s); }
+  const lampM = new THREE.MeshBasicMaterial({ color: "#ffd27a" });
+  const lamps = []; for (let i = -4; i <= 4; i++) for (const z of [-8, 8]) { const p = cyl(g, 0.12, 0.12, 4, mat("#444"), i * 16 + 8, 0, z, 5); const h = box(g, 0.5, 0.25, 0.5, lampM.clone(), i * 16 + 8, 4, z, false); lamps.push({ h, d: Math.hypot(i * 16 + 8 - PX, z - PZ) }); }
+  const maxD = Math.max(...city.map((b) => Math.hypot(b.x - PX, b.z - PZ)));
+  city.forEach((b) => (b.off = 0.7 + (Math.hypot(b.x - PX, b.z - PZ) / maxD) * 2.3 + b.r * 0.25));
+  SETS[9] = { g, env: env({ top: "#070a14", bot: "#1a2236", fog: "#10162a", fogD: 0.005, hemi: 0.4, sunC: "#8aa0d0", sunI: 0.7, sunP: [-40, 60, 60], exp: 1.25, envI: 0.15 }),
+    update(l, t) {
+      warnM.color.set(l > 0.2 && Math.sin(t * 12) > 0 ? "#ff3a2a" : "#3a0a08");
+      const ang = l < 1.4 ? 9 * (l - l * l / 2.8) : 9 * 0.7; rotor.rotation.z = -ang;
+      spark.forEach((s, i) => { const a = l - 0.2 - i * 0.04; s.visible = a > 0 && a < 0.6; s.position.set(-2 + Math.cos(i * 2.3) * a * 5, 6 + Math.sin(i * 1.7) * a * 4, 6.5 + a * 2); });
+      city.forEach((b, i) => { const m = b.o.material[0]; const on = 1 - smooth(b.off, b.off + 0.12, l); const fl = l > b.off - 0.3 && l < b.off ? (Math.sin(l * 70 + i) > 0 ? 1 : 0.3) : 1; m.emissiveIntensity = 1.3 * on * fl; });
+      lamps.forEach((q) => { const off = 0.7 + q.d / maxD * 2.3; q.h.material.color.set(l < off ? "#ffd27a" : "#2a2a2a"); });
+      const k = ease(clamp(l / 4));
+      const k2 = ease(smooth(0.6, 3.6, l));
+      camera.position.set(lerp(-52, -62, k), lerp(14, 34, k), lerp(108, 138, k)); camera.lookAt(lerp(-38, -6, k2), lerp(6, 6, k2), lerp(78, 10, k2)); camera.fov = 46;
+    } };
+}
+
+// ---------- #10 진짜 서울: 철골이 짜이며 도시가 돌아온다(남색 + 주황) ----------
+{
+  const g = new THREE.Group();
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), mat("#2b3554", 0.95, 0, { map: noiseTex("#2b3554", "tile", 90, 28) })); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; g.add(gr);
+  const city = makeCity(g, { seed: 33, grid: 7, pitch: 18, palette: ["#3d5a9e", "#4a69b0", "#33508c", "#5a78b8"], hMin: 10, hMax: 52, night: true, ground: "#36426a", metal: 0.3 });
+  const beamG = new THREE.BoxGeometry(1, 1, 1);
+  const beams = []; city.forEach((b) => {
+    const fl = Math.max(2, Math.round(b.h / 3.6)); const hw = b.w / 2 + 0.15, hd = b.d / 2 + 0.15;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) beams.push({ b, x: b.x + sx * hw, y: b.h / 2, z: b.z + sz * hd, sx: 0.35, sy: b.h, sz: 0.35, f: 0 });
+    for (let f = 1; f <= fl; f++) { const y = (b.h * f) / fl; beams.push({ b, x: b.x, y, z: b.z - hd, sx: b.w + 0.3, sy: 0.28, sz: 0.28, f }); beams.push({ b, x: b.x, y, z: b.z + hd, sx: b.w + 0.3, sy: 0.28, sz: 0.28, f }); beams.push({ b, x: b.x - hw, y, z: b.z, sx: 0.28, sy: 0.28, sz: b.d + 0.3, f }); beams.push({ b, x: b.x + hw, y, z: b.z, sx: 0.28, sy: 0.28, sz: b.d + 0.3, f }); }
+  });
+  const steel = new THREE.InstancedMesh(beamG, mat("#f28c28", 0.4, 0.6, { emissive: new THREE.Color("#7a3a00"), emissiveIntensity: 0.25 }), beams.length); steel.castShadow = true; g.add(steel);
+  const maxD = Math.max(...city.map((b) => b.dist)); city.forEach((b) => (b.t0 = 0.1 + (b.dist / maxD) * 1.3 + b.r * 0.2));
+  const o = new THREE.Object3D();
+  SETS[10] = { g, env: env({ top: "#121d3e", bot: "#3a4f8a", glow: "#f2a25a", fog: "#2c3a68", fogD: 0.0042, hemi: 0.7, sunC: "#ffb070", sunI: 2.6, sunP: [-70, 25, -40], exp: 1.1, envI: 0.4 }),
+    update(l) {
+      beams.forEach((q, i) => { const k = eOut((l - q.b.t0 - q.f * 0.05) / 0.35); const s = Math.max(k, 0.0001); o.position.set(q.x, q.y + (1 - k) * 8, q.z); o.scale.set(q.sx, q.sy * (q.f ? 1 : s), q.sz); if (!q.f) o.position.y = q.y * s; if (k <= 0) o.scale.set(0.0001, 0.0001, 0.0001); o.updateMatrix(); steel.setMatrixAt(i, o.matrix); });
+      steel.instanceMatrix.needsUpdate = true;
+      city.forEach((b) => { const k = smooth(b.t0 + 0.35, b.t0 + 0.9, l); b.o.scale.set(1, Math.max(k, 0.001), 1); b.o.material[0].emissiveIntensity = 1.1 * k; });
+      const k = ease(clamp(l / 5));
+      camera.position.set(lerp(56, 66, k), lerp(14, 52, k), lerp(70, 84, k)); camera.lookAt(0, lerp(10, 16, k), 0); camera.fov = 44;
+    } };
+}
+
+// ---------- #11 검은 화면 ----------
+SETS[11] = { g: new THREE.Group(), env: env({ top: "#000", bot: "#000", fog: "#000", fogD: 0.1, hemi: 0, sunI: 0, envI: 0 }), update() { camera.position.set(0, 0, 10); camera.lookAt(0, 0, 0); } };
+
+// ---------- #12 끝 카드: 철골 보가 모여 소나무 마크(로고 자리 표시용 도형) ----------
+{
+  const g = new THREE.Group();
+  const ish = new THREE.Shape(); const fw = 0.34, th = 0.07, hh = 0.22;
+  ish.moveTo(-fw, -hh); ish.lineTo(fw, -hh); ish.lineTo(fw, -hh + th); ish.lineTo(th / 2, -hh + th); ish.lineTo(th / 2, hh - th); ish.lineTo(fw, hh - th); ish.lineTo(fw, hh); ish.lineTo(-fw, hh); ish.lineTo(-fw, hh - th); ish.lineTo(-th / 2, hh - th); ish.lineTo(-th / 2, -hh + th); ish.lineTo(-fw, -hh + th); ish.lineTo(-fw, -hh);
+  const beamM = mat("#f28c28", 0.35, 0.65);
+  const mk = (len) => { const gg = new THREE.ExtrudeGeometry(ish, { depth: len, bevelEnabled: false }); gg.translate(0, 0, -len / 2); gg.rotateY(Math.PI / 2); const m = new THREE.Mesh(gg, beamM); m.castShadow = true; g.add(m); return m; };
+  const parts = [];   // {m, pos, rot, group}
+  const add = (a, b, grp) => { const len = a.distanceTo(b); const m = mk(len); const mid = a.clone().add(b).multiplyScalar(0.5); const ang = Math.atan2(b.y - a.y, b.x - a.x); parts.push({ m, pos: mid, rz: ang, grp }); };
+  add(V(0, -2.6, 0), V(0, -0.6, 0), 0);
+  [[-0.6, 3.6], [1.1, 2.9], [2.7, 2.1]].forEach(([y, w], k) => { const apex = V(0, y + 2.3, 0); add(V(-w, y, 0), V(w, y, 0), k); add(V(-w, y, 0), apex, k); add(V(w, y, 0), apex, k); });
+  const r = rng(51); parts.forEach((p) => { p.from = V((r() - .5) * 30, (r() - .2) * 20, -10 - r() * 20); p.spin = (r() - .5) * 8; });
+  const pl = new THREE.PointLight("#ffb070", 30, 30, 1.2); pl.position.set(3, 4, 8); g.add(pl);
+  SETS[12] = { g, env: env({ top: "#1f2e5a", bot: "#0e1630", fog: "#16213f", fogD: 0.01, hemi: 0.8, sunC: "#ffd2a0", sunI: 2.0, sunP: [10, 20, 30] }),
+    update(l, t) {
+      parts.forEach((p) => { const t0 = 0.25 + p.grp * 0.5, k = eOut((l - t0) / 0.5); p.m.position.copy(p.from).lerp(p.pos, k); p.m.rotation.set(0, (1 - k) * p.spin, p.rz + (1 - k) * p.spin); p.m.visible = l > t0 - 0.05; });
+      g.rotation.y = Math.sin(t * 0.6) * 0.18; g.scale.setScalar(0.8); g.position.y = 1.74;
+      camera.position.set(0, 0, 24); camera.lookAt(0, 0, 0); camera.fov = 42;
+    } };
+}
+Object.values(SETS).forEach((s) => { s.g.visible = false; scene.add(s.g); });
+const bgCache = {};
+
+// ======================================================================
+// HUD
+// ======================================================================
+const el = {
+  label: $("#label"), la: $("#label .a"), lb: $("#label .b"), chip: $("#label .chip"),
+  card: $("#card"), cm: $("#card .m span"), ci: $("#card .m i"), rows: $("#card .rows"), tag: $("#card .tag"),
+  c1: $("#cap .c1"), c2: $("#cap .c2"), cap: $("#cap"), flash: $("#flash"), shake: $("#shake"), gl: $("#gl"),
+  title: $("#title"), stamp: $("#stamp"), cal: $("#calendar"), meter: $("#meter"), price: $("#price"), recycle: $("#recycle"),
+  bub: $("#bub"), bub2: $("#bub2"), center: $("#center"), end: $("#end"), logo: $("#logoSlot"), corner: $("#corner"),
+};
+el.rows.innerHTML = ["강도", "구하기", "값", "재활용"].map((n) => `<div class="row"><span>${n}</span><span class="cell"></span></div>`).join("");
+const cells = [...el.rows.querySelectorAll(".cell")];
+const show = (e, v) => (e.style.display = v ? "" : "none");
+const setT = (e, s) => { if (e._t !== s) { e.innerHTML = s; e._t = s; } };
+function toScreen(v) { const p = v.clone().project(camera); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H]; }
+
+function hud(s, l) {
+  const b = s.beat, brand = !!s.brand, m = s.mat ? MAT[s.mat] : null;
+  // 위 라벨: 장소 → (둘째 박자에) 결과
+  show(el.label, !!s.label);
+  if (s.label) {
+    el.label.className = "abs" + (brand ? " brand" : ""); setT(el.la, s.label[0]); setT(el.lb, s.label[1]);
+    el.chip.style.display = m ? "" : "none"; if (m) el.chip.style.background = m.col;
+    const k = pop(0.05, l, 0.35); el.label.style.transform = `translateY(${(1 - clamp(k)) * -40}px) scale(${0.85 + 0.15 * k})`; el.label.style.opacity = clamp(k * 2);
+    const kb = pop(b, l, 0.3); el.lb.style.opacity = s.label[1] ? clamp(kb * 2) : 0; el.lb.style.transform = `scale(${l > b ? 0.6 + 0.4 * kb : 0.6})`;
+  }
+  // 성적표
+  show(el.card, !!s.card);
+  if (s.card) {
+    el.card.className = "abs" + (brand ? " brand" : ""); setT(el.cm, m.name); el.ci.style.background = m.col;
+    const k = pop(0.15, l, 0.4); el.card.style.transform = `translateX(${(1 - clamp(k)) * -360}px)`;
+    const acc = brand ? "#f28c28" : (s.mat === "alu" ? "#7d8794" : s.mat === "carbon" ? "#4a505c" : m.col);
+    s.card.forEach((v, i) => {
+      const c = cells[i]; let html = "", st = "";
+      if (v === "●") {
+        const at = s.fill ? s.fill[i] : 0.45 + i * 0.12, kk = pop(at, l, 0.3);
+        st = `background:${acc};border:0;transform:scale(${l > at ? kk : 0.0001})`; if (s.fill) st += `;box-shadow:0 0 ${20 * clamp(1 - (l - at) / 0.6)}px #ffb070`;
+        if (s.fill) html = l > at ? "" : ""; c.parentElement.style.opacity = s.fill && l < at ? 0.55 : 1;
+      } else if (v === "○") {
+        const at = b + 0.15 + i * 0.08, kk = pop(at, l, 0.3), shake = l > at ? Math.sin((l - at) * 40) * 6 * Math.exp(-(l - at) * 5) : 0;
+        st = `background:transparent;border:5px solid ${l > at ? "#d0402f" : acc};transform:translateX(${shake}px) scale(${l > at ? 0.9 + 0.1 * kk : 0.9})`;
+        c.parentElement.style.opacity = 1;
+      } else if (v === "?") { st = "border:4px dashed #999;color:#999"; html = "?"; c.parentElement.style.opacity = 1; }
+      else { st = "border:4px dashed #bbb;width:44px;height:0;border-radius:0;border-width:0 0 4px 0"; c.parentElement.style.opacity = 0.6; }
+      if (c._st !== st) { c.style.cssText = st; c._st = st; } setT(c, html);
+    });
+    show(el.tag, !!s.tag); setT(el.tag, s.tag || "");
+  }
+  // 자막 두 박자: 첫 박자 → 둘째 박자가 나오면 첫 줄은 작고 흐리게
+  const [a1, a2] = s.cap;
+  el.cap.style.setProperty("--hl", brand ? "#f6a14a" : "#ffd36b");
+  const k1 = pop(0.08, l, 0.3), k2 = pop(b, l, 0.3);
+  setT(el.c1, a1); el.c1.style.opacity = a1 ? clamp(k1 * 2) * (l > b ? 0.72 : 1) : 0;
+  el.c1.style.fontSize = (l > b && a2 ? 46 : 62) + "px";
+  let c2 = a2;
+  if (s.no === 10) c2 = a2.replace(/(강하고|흔하고|싸고|다시 쓸 수 있어서)/g, (w) => { const i = ["강하고", "흔하고", "싸고", "다시 쓸 수 있어서"].indexOf(w); return `<span class="kw" data-i="${i}">${w}</span>`; });
+  else if (a2) c2 = `<span class="hl">${a2}</span>`;
+  setT(el.c2, c2); el.c2.style.opacity = a2 && l > b ? clamp(k2 * 2) : 0; el.c2.style.transform = `translateY(${(1 - clamp(k2)) * 30}px) scale(${0.9 + 0.1 * clamp(k2)})`;
+  if (s.no === 10) el.c2.querySelectorAll(".kw").forEach((w) => { const at = s.fill[+w.dataset.i], on = l > at; w.style.color = on ? "#f6a14a" : "#fff"; w.style.transform = `scale(${on ? 1 + 0.15 * Math.exp(-(l - at) * 5) : 1})`; });
+  el.corner.style.display = s.no <= 10 ? "" : "none";
+}
+
+function special(s, l, t) {
+  const n = s.no;
+  // #1 제목
+  show(el.title, n === 1);
+  if (n === 1) { const k1 = pop(0.12, l, 0.4), k2 = pop(0.6, l, 0.45); el.title.children[0].style.cssText = `opacity:${clamp(k1 * 2)};transform:translateY(${(1 - clamp(k1)) * 40}px)`; el.title.children[1].style.cssText = `opacity:${clamp(k2 * 2)};transform:scale(${0.5 + 0.5 * k2})`; }
+  // #2 도장
+  show(el.stamp, n === 2 && l > s.beat);
+  if (n === 2) { const k = clamp((l - s.beat) / 0.18); el.stamp.style.transform = `rotate(-9deg) scale(${lerp(2.6, 1, eOut(k))})`; el.stamp.style.opacity = clamp(k * 3) * 0.95; }
+  // #4 달력: 둘째 박자부터 날이 빠르게 넘어간다
+  show(el.cal, n === 4 && l > s.beat);
+  if (n === 4) { const d = 1 + Math.floor(clamp(l - s.beat - 0.2, 0, 9) / 0.32); setT(el.cal.querySelector(".d"), String(Math.min(d, 31))); el.cal.style.transform = `scale(${pop(s.beat, l, 0.3)})`; }
+  // #6 배 앞 «!»
+  if (n === 6) { const set = SETS[6], on = l > s.beat; show(el.bub, on); if (on) { const [x, y] = toScreen(V(set.boatX(l) + 1, 7.5, 0)); el.bub.style.left = x + "px"; el.bub.style.top = y + "px"; setT(el.bub, "!"); el.bub.style.transform = `translate(-50%,-100%) scale(${pop(s.beat, l, 0.3)})`; } }
+  // #7 값표 · 집 한 채 · 재활용 ×
+  show(el.price, n === 7 && l > s.beat); show(el.recycle, n === 7 && l > s.beat + 1.3);
+  if (n === 7) { el.price.style.transform = `rotate(${4 - 4 * clamp((l - s.beat) / 0.3)}deg) scale(${pop(s.beat, l, 0.35)})`; el.recycle.style.transform = `scale(${pop(s.beat + 1.3, l, 0.35)})`; }
+  // #8 전기 계기판 + 빈 철심 말풍선
+  show(el.meter, n === 8);
+  if (n === 8) { const k = smooth(0.4, s.beat + 0.3, l); el.meter.querySelector(".fill").style.width = (k * 100).toFixed(1) + "%"; el.meter.style.transform = `translateX(${(1 - clamp(pop(0.2, l, 0.35))) * 500}px)`;
+    el.meter.style.boxShadow = l > s.beat + 0.3 && Math.sin(t * 14) > 0 ? "0 0 0 6px #ff5a3c" : "none"; setT(el.meter.querySelector(".v"), l > s.beat + 0.3 ? "부족!" : "예시 그래프");
+    const on = l > 3.6; show(el.bub2, on); if (on) { let [x, y] = toScreen(V(-36, 5.8, -26)); y = clamp(y, 640, 770); x = clamp(x, 220, 860); el.bub2.style.left = x + "px"; el.bub2.style.top = y + "px"; setT(el.bub2, "철심 자리?"); el.bub2.style.transform = `translate(-50%,-100%) scale(${pop(3.6, l, 0.3)})`; } }
+  if (n !== 6) show(el.bub, false); if (n !== 8) show(el.bub2, false);
+  // #11 검은 화면 · 흰 글씨
+  show(el.center, n === 11);
+  if (n === 11) {
+    const a = "여기까지는 상상입니다.", c = Math.floor(clamp((l - 0.15) / 1.2) * a.length);
+    const k2 = pop(s.beat, l, 0.35), k3 = pop(s.beat + 0.5, l, 0.35);
+    setT(el.center, `<div class="big">${a.slice(0, c)}</div>` +
+      `<div class="sub" style="opacity:${clamp(k2 * 2)}">실제로 ○○<br><span style="font-size:34px;color:#bbb">(확인된 숫자 1~2개: 생산량 · 재활용률 등)</span></div>` +
+      `<div class="box" style="opacity:${clamp(k3 * 2)};transform:scale(${0.8 + 0.2 * k3})"><b>○○</b><span>생산량 — 확인 필요</span></div>` +
+      `<div class="box" style="opacity:${clamp(pop(s.beat + 0.8, l, 0.35) * 2)}"><b>○○</b><span>재활용률 — 확인 필요</span></div>`);
+  }
+  // #12 끝 카드
+  show(el.end, n === 12); show(el.logo, false);
+  if (n === 12) { const k = pop(1.8, l, 0.45); el.end.style.opacity = clamp(k * 2); el.end.style.transform = `translateY(${(1 - clamp(k)) * 40}px) scale(${0.85 + 0.15 * clamp(k)})`; }
+}
+
+// 흔들림(부딪힘 순간)
+const HITS = { 1: [[0.3, 10]], 2: [[1.82, 26]], 4: [[0.6, 6], [2.2 + 1.1 + 0.8, 8]], 6: [[2.75, 14]], 7: [[1.9, 18]], 9: [[1.95, 10]], 12: [[0.75, 8], [1.25, 8], [1.75, 10]] };
+// #5 은 층이 내려앉을 때마다 아주 조금
+function shake(s, l) {
+  let x = 0, y = 0;
+  const hits = (HITS[s.no] || []).slice();
+  if (s.no === 5) for (let i = 2; i <= 16; i++) { const at = 0.5 + 4.6 * inv((i - 1) / 15); hits.push([at, 4]); }
+  hits.forEach(([at, amp]) => { const d = l - at; if (d > 0 && d < 0.5) { const e = amp * Math.exp(-d * 10); x += Math.sin(d * 90) * e; y += Math.cos(d * 70) * e; } });
+  el.shake.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+}
+function inv(y) { let a = 0, b = 1; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (ease(m) < y) a = m; else b = m; } return (a + b) / 2; }
+for (let j = 0; j < 15; j++) SFX_LOCAL[5].push([+(0.5 + 4.6 * inv((j + 1) / 15)).toFixed(2), "step", 0.9]);   // 층이 내려앉을 때
+window.SFX = SHOTS.flatMap((s) => (SFX_LOCAL[s.no] || []).map(([at, name, gain]) => ({ t: +(s.start + at).toFixed(2), name, gain: gain ?? 1, scene: s.no }))).sort((a, b) => a.t - b.t);
+
+// ======================================================================
+// render(t) — 같은 t 면 늘 같은 화면
+// ======================================================================
+let curSet = null;
+function render(t) {
+  t = clamp(t, 0, window.DURATION - 1e-4);
+  const s = SHOTS.find((x) => t < x.end) || SHOTS[SHOTS.length - 1], l = t - s.start, set = SETS[s.no];
+  if (curSet !== set) { if (curSet) curSet.g.visible = false; set.g.visible = true; curSet = set;
+    const e = set.env; bgCache[s.no] = bgCache[s.no] || gradTex(e.top, e.bot, e.glow); scene.background = bgCache[s.no];
+    scene.fog.color.set(e.fog); scene.fog.density = e.fogD; hemi.intensity = e.hemi; sun.color.set(e.sunC); sun.intensity = e.sunI;
+    sun.position.set(...e.sunP); renderer.toneMappingExposure = e.exp; scene.environmentIntensity = e.envI; }
+  set.update(l, t);
+  camera.updateProjectionMatrix();
+  renderer.render(scene, camera);
+  hud(s, l); special(s, l, t); shake(s, l);
+  // 장면 바뀜: 짧은 번쩍 + 흐림(빠르게 넘어가는 느낌)
+  const cut = s.start > 0 ? l : 9;
+  el.flash.style.opacity = (cut < 0.25 ? 0.5 * Math.exp(-cut * 16) : 0).toFixed(3);
+  el.gl.style.filter = cut < 0.14 ? `blur(${(8 * (1 - cut / 0.14)).toFixed(1)}px)` : "none";
+}
+window.render = render;
+
+// ---------- 미리보기 재생(편집실 · 자동화 도구 안에서는 숨김) ----------
+const bar = $("#bar"), tc = $("#tc"); bar.max = window.DURATION;
+let playing = false, t0 = 0, cur = 0;
+function frame(now) { if (playing) { cur = (now - t0) / 1000; if (cur >= window.DURATION) { cur = 0; t0 = now; } } render(cur); bar.value = cur; tc.textContent = cur.toFixed(1) + "s"; if (playing) requestAnimationFrame(frame); }
+function toggle() { playing = !playing; $("#play").textContent = playing ? "멈춤" : "재생"; if (playing) { t0 = performance.now() - cur * 1000; requestAnimationFrame(frame); } }
+$("#play").onclick = toggle;
+addEventListener("keydown", (e) => { if (e.code === "Space" && !auto) { e.preventDefault(); toggle(); } });
+bar.oninput = () => { cur = +bar.value; t0 = performance.now() - cur * 1000; if (!playing) frame(performance.now()); };
+const q = new URLSearchParams(location.search);
+render(q.has("t") ? +q.get("t") : 0);
+requestAnimationFrame(() => { window.READY = true; });
+</script>
+</body>
+</html>

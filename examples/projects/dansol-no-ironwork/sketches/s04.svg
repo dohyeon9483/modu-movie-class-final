@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3f36"/><stop offset="1" stop-color="#6a5848"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#g)"/>
+<rect x="40" y="40" width="120" height="56" rx="10" fill="#9a6436"/><text x="100" y="80" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="34" font-weight="700" fill="#fff" text-anchor="middle" >#4</text>
+<rect x="60" y="140" width="960" height="110" rx="14" fill="#ffffff18" stroke="#9a6436" stroke-width="4" />
+<text x="84" y="168" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#888" text-anchor="start" >위 라벨 자리</text>
+<text x="540" y="222" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#f4f4f4" text-anchor="middle" >지하철 · 철 대신 나무 레일 → 교체 매일</text>
+<g transform="translate(40,300)">
+<rect width="270" height="400" rx="14" fill="#ffffff14" stroke="#9a6436" stroke-width="3" />
+<text x="135" y="44" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#f4f4f4" text-anchor="middle" >대체 재료 성적표</text>
+<text x="26" y="122" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >강도</text>
+<circle cx="214" cy="110" r="24" fill="none" stroke="#9a6436" stroke-width="5"/>
+<text x="26" y="194" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >구하기</text>
+<circle cx="214" cy="182" r="24" fill="#9a6436"/>
+<text x="26" y="266" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >값</text>
+<line x1="194" y1="254" x2="234" y2="254" stroke="#aaa" stroke-width="5" stroke-dasharray="8 6"/>
+<text x="26" y="338" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >재활용</text>
+<line x1="194" y1="326" x2="234" y2="326" stroke="#aaa" stroke-width="5" stroke-dasharray="8 6"/>
+<rect x="14" y="364" width="242" height="26" rx="6" fill="#fff3cd"/><text x="135" y="384" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" fill="#8a5a00" text-anchor="middle" >비교 — 확인 필요</text>
+</g>
+<g transform="translate(0,-280)">
+<rect x="0" y="1250" width="1080" height="1920" fill="#3b322b"/>
+<polygon points="40,1420 120,1420 160,1300 80,1300" fill="#5a3e26"/>
+<polygon points="160,1420 240,1420 280,1300 200,1300" fill="#5a3e26"/>
+<polygon points="280,1420 360,1420 400,1300 320,1300" fill="#5a3e26"/>
+<polygon points="400,1420 480,1420 520,1300 440,1300" fill="#5a3e26"/>
+<polygon points="520,1420 600,1420 640,1300 560,1300" fill="#5a3e26"/>
+<polygon points="640,1420 720,1420 760,1300 680,1300" fill="#5a3e26"/>
+<polygon points="760,1420 840,1420 880,1300 800,1300" fill="#5a3e26"/>
+<polygon points="880,1420 960,1420 1000,1300 920,1300" fill="#5a3e26"/>
+<polygon points="1000,1420 1080,1420 1120,1300 1040,1300" fill="#5a3e26"/>
+<polygon points="0,1390 1080,1390 1080,1370 0,1370" fill="#9a6436"/><polygon points="0,1330 1080,1330 1080,1312 0,1312" fill="#9a6436"/>
+<polygon points="380,1080 980,1080 1046.0,1034.4 446.0,1034.4" fill="#a79f93" stroke="#00000033"/><polygon points="980,1310 1046.0,1264.4 1046.0,1034.4 980,1080" fill="#635b50" stroke="#00000033"/><rect x="380" y="1080" width="600" height="230" fill="#8a7f70" stroke="#00000033"/><rect x="410" y="1138" width="60" height="104" fill="#ffe9a8" opacity="0.85"/><rect x="530" y="1138" width="60" height="104" fill="#ffe9a8" opacity="0.85"/><rect x="650" y="1138" width="60" height="104" fill="#ffe9a8" opacity="0.85"/><rect x="770" y="1138" width="60" height="104" fill="#ffe9a8" opacity="0.85"/><rect x="890" y="1138" width="60" height="104" fill="#ffe9a8" opacity="0.85"/>
+<polygon points="180,1395 300,1395 300,1372 180,1372" fill="#c28a52" stroke="#d0402f" stroke-width="4"/>
+<text x="240" y="1460" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="24" font-weight="700" fill="#f0c9a0" text-anchor="middle" >닳은 레일</text>
+<polygon points="140,1235.6 176.4,1235.6 187.18,1228.1519999999998 150.78,1228.1519999999998" fill="#cf936b" stroke="#00000033"/><polygon points="176.4,1300 187.18,1292.552 187.18,1228.1519999999998 176.4,1235.6" fill="#8a5029" stroke="#00000033"/><rect x="140" y="1235.6" width="36.4" height="64.39999999999999" fill="#c0703a" stroke="#00000033"/><polygon points="144.2,1204.8 172.2,1204.8 181.44,1198.416 153.44,1198.416" fill="#e7c6a7" stroke="#00000033"/><polygon points="172.2,1232.8 181.44,1226.416 181.44,1198.416 172.2,1204.8" fill="#a18163" stroke="#00000033"/><rect x="144.2" y="1204.8" width="28.0" height="28.0" fill="#e0b48a" stroke="#00000033"/><polygon points="300,1225.6 336.4,1225.6 347.17999999999995,1218.1519999999998 310.78,1218.1519999999998" fill="#cf936b" stroke="#00000033"/><polygon points="336.4,1290 347.17999999999995,1282.552 347.17999999999995,1218.1519999999998 336.4,1225.6" fill="#8a5029" stroke="#00000033"/><rect x="300" y="1225.6" width="36.4" height="64.39999999999999" fill="#c0703a" stroke="#00000033"/><polygon points="304.2,1194.8 332.2,1194.8 341.44,1188.416 313.44,1188.416" fill="#e7c6a7" stroke="#00000033"/><polygon points="332.2,1222.8 341.44,1216.416 341.44,1188.416 332.2,1194.8" fill="#a18163" stroke="#00000033"/><rect x="304.2" y="1194.8" width="28.0" height="28.0" fill="#e0b48a" stroke="#00000033"/>
+<polygon points="60,1224 220,1224 242.0,1208.8 82.0,1208.8" fill="#b38a68" stroke="#00000033"/><polygon points="220,1250 242.0,1234.8 242.0,1208.8 220,1224" fill="#6e4826" stroke="#00000033"/><rect x="60" y="1224" width="160" height="26" fill="#9a6436" stroke="#00000033"/>
+</g><rect x="70" y="1470" width="940" height="290" rx="18" fill="#ffffff12" stroke="#ffffff55" stroke-width="3" stroke-dasharray="16 10"/><text x="96" y="1500" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="start" >자막 자리</text>
+</svg>

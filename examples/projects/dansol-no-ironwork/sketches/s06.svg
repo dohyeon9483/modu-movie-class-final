@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dbe6ee"/><stop offset="1" stop-color="#c3d4e0"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#g)"/>
+<rect x="40" y="40" width="120" height="56" rx="10" fill="#5f656c"/><text x="100" y="80" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="34" font-weight="700" fill="#fff" text-anchor="middle" >#6</text>
+<rect x="60" y="140" width="960" height="110" rx="14" fill="#ffffffd9" stroke="#5f656c" stroke-width="4" />
+<text x="84" y="168" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#888" text-anchor="start" >위 라벨 자리</text>
+<text x="540" y="222" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#222" text-anchor="middle" >한강 · 철 대신 돌 아치 → 교각 ○○개</text>
+<g transform="translate(40,300)">
+<rect width="270" height="400" rx="14" fill="#ffffffe6" stroke="#5f656c" stroke-width="3" />
+<text x="135" y="44" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#222" text-anchor="middle" >대체 재료 성적표</text>
+<text x="26" y="122" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >강도</text>
+<circle cx="214" cy="110" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="122" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<text x="26" y="194" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >구하기</text>
+<circle cx="214" cy="182" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="194" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<text x="26" y="266" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >값</text>
+<circle cx="214" cy="254" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="266" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<text x="26" y="338" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >재활용</text>
+<circle cx="214" cy="326" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="338" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<rect x="14" y="364" width="242" height="26" rx="6" fill="#fff3cd"/><text x="135" y="384" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" fill="#8a5a00" text-anchor="middle" >상상 + 확인 필요(아치 경간)</text>
+</g>
+<g transform="translate(0,-280)">
+<rect x="0" y="1160" width="1080" height="320" fill="#5b8fb8"/><rect x="0" y="1440" width="1080" height="1920" fill="#8f9a86"/>
+<rect x="0" y="1060" width="1080" height="40" fill="#8f949a"/>
+<rect x="20" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M46,1240 L46,1150 Q78,1100 110,1150 L110,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="110" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M136,1240 L136,1150 Q168,1100 200,1150 L200,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="200" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M226,1240 L226,1150 Q258,1100 290,1150 L290,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="290" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M316,1240 L316,1150 Q348,1100 380,1150 L380,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="380" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M406,1240 L406,1150 Q438,1100 470,1150 L470,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="470" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M496,1240 L496,1150 Q528,1100 560,1150 L560,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="560" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M586,1240 L586,1150 Q618,1100 650,1150 L650,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="650" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M676,1240 L676,1150 Q708,1100 740,1150 L740,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="740" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M766,1240 L766,1150 Q798,1100 830,1150 L830,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="830" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M856,1240 L856,1150 Q888,1100 920,1150 L920,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="920" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M946,1240 L946,1150 Q978,1100 1010,1150 L1010,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<rect x="1010" y="1100" width="26" height="140" fill="#72767b"/>
+<path d="M1036,1240 L1036,1150 Q1068,1100 1100,1150 L1100,1240" fill="none" stroke="#64676b" stroke-width="6"/>
+<polygon points="380,1260 600,1260 633.0,1237.2 413.0,1237.2" fill="#ede9de" stroke="#00000033"/><polygon points="600,1330 633.0,1307.2 633.0,1237.2 600,1260" fill="#a7a298" stroke="#00000033"/><rect x="380" y="1260" width="220" height="70" fill="#e8e2d4" stroke="#00000033"/><polygon points="440,1200 520,1200 542.0,1184.8 462.0,1184.8" fill="#ffffff" stroke="#00000033"/><polygon points="520,1260 542.0,1244.8 542.0,1184.8 520,1200" fill="#b7b7b7" stroke="#00000033"/><rect x="440" y="1200" width="80" height="60" fill="#ffffff" stroke="#00000033"/>
+<circle cx="490" cy="1190" r="46" fill="none" stroke="#d0402f" stroke-width="10"/><line x1="458" y1="1158" x2="522" y2="1222" stroke="#d0402f" stroke-width="10"/>
+<text x="800" y="1020" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#333" text-anchor="middle" >교각 ○○개 (예시)</text>
+</g><rect x="70" y="1470" width="940" height="290" rx="18" fill="#00000055" stroke="#00000040" stroke-width="3" stroke-dasharray="16 10"/><text x="96" y="1500" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="start" >자막 자리</text>
+</svg>

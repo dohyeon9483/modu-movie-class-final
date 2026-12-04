@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<rect width="1080" height="1920" fill="#000"/>
+<rect x="40" y="40" width="120" height="56" rx="10" fill="#555"/><text x="100" y="80" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="34" font-weight="700" fill="#fff" text-anchor="middle" >#11</text>
+<rect x="60" y="140" width="960" height="110" rx="14" fill="#ffffff18" stroke="#555" stroke-width="4" stroke-dasharray='14 10'/>
+<text x="84" y="168" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#888" text-anchor="start" >위 라벨 자리</text>
+<text x="540" y="222" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#999" text-anchor="middle" >(이 장면엔 라벨 없음)</text>
+<g transform="translate(40,300)">
+<rect width="270" height="160" rx="14" fill="#ffffff14" stroke="#555" stroke-width="3" stroke-dasharray='12 9'/>
+<text x="135" y="44" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#f4f4f4" text-anchor="middle" >대체 재료 성적표</text>
+<text x="135" y="96" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="24" font-weight="400" fill="#999" text-anchor="middle" >(이 장면엔</text><text x="135" y="130" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="24" font-weight="400" fill="#999" text-anchor="middle" >성적표 없음)</text>
+</g>
+<g transform="translate(0,-120)">
+<text x="540" y="900" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="60" font-weight="700" fill="#fff" text-anchor="middle" >여기까지는 상상입니다.</text>
+<rect x="200" y="1010" width="680" height="110" rx="12" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="12 8"/>
+<text x="540" y="1065" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle" >실제 숫자 ① ○○</text><text x="540" y="1102" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#f2c96b" text-anchor="middle" >생산량 · 재활용률 등 — 확인 필요</text>
+<rect x="200" y="1160" width="680" height="110" rx="12" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="12 8"/>
+<text x="540" y="1215" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#fff" text-anchor="middle" >실제 숫자 ② ○○</text><text x="540" y="1252" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#f2c96b" text-anchor="middle" >생산량 · 재활용률 등 — 확인 필요</text>
+</g><rect x="70" y="1470" width="940" height="290" rx="18" fill="#ffffff12" stroke="#ffffff55" stroke-width="3" stroke-dasharray="16 10"/><text x="96" y="1500" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="start" >자막 자리</text>
+</svg>

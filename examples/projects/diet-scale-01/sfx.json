@@ -1,0 +1,112 @@
+[
+ {
+  "t": 9.37,
+  "name": "accent",
+  "gain": 0.8
+ },
+ {
+  "t": 11.5,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 13.69,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 15.75,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 29.13,
+  "name": "rise",
+  "gain": 0.7
+ },
+ {
+  "t": 35.54,
+  "name": "tick",
+  "gain": 1
+ },
+ {
+  "t": 43.38,
+  "name": "accent",
+  "gain": 0.8
+ },
+ {
+  "t": 48.81,
+  "name": "fall",
+  "gain": 0.7
+ },
+ {
+  "t": 52.16,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 68.04,
+  "name": "swipe",
+  "gain": 0.7
+ },
+ {
+  "t": 78.11,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 92.29,
+  "name": "dim",
+  "gain": 0.8
+ },
+ {
+  "t": 99.21,
+  "name": "check",
+  "gain": 1
+ },
+ {
+  "t": 102.41,
+  "name": "check",
+  "gain": 1
+ },
+ {
+  "t": 107.42,
+  "name": "correct",
+  "gain": 0.6
+ },
+ {
+  "t": 119.72,
+  "name": "wrong",
+  "gain": 0.6
+ },
+ {
+  "t": 137.96,
+  "name": "wrong",
+  "gain": 0.6
+ },
+ {
+  "t": 158.61,
+  "name": "count",
+  "gain": 0.6
+ },
+ {
+  "t": 165.07,
+  "name": "warn",
+  "gain": 0.8
+ },
+ {
+  "t": 176.21,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 179.2,
+  "name": "card",
+  "gain": 1
+ },
+ {
+  "t": 185.84,
+  "name": "done",
+  "gain": 0.6
+ }
+]

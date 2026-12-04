@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>목소리 보드 — AXON 썰 (나 / 친구)</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 "Noto Sans KR","Malgun Gothic",sans-serif;background:#0f0f14;color:#e8e8ee}
+  header{position:sticky;top:0;z-index:5;background:#16161e;border-bottom:1px solid #2a2a35;padding:16px 24px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#9a9aa8;font-size:13px;margin:0 0 12px}
+  .slots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .slot{border-radius:12px;padding:12px 14px;border:2px solid #2a2a35;background:#1c1c26}
+  .slot.me{border-color:#d9d9e3}.slot.friend{border-color:#4d7cff}
+  .slot h2{font-size:15px;margin:0 0 4px;display:flex;gap:8px;align-items:center}
+  .slot .pick{font-size:18px;font-weight:700;min-height:27px}
+  .slot .lines{color:#9a9aa8;font-size:12.5px;margin-top:4px}
+  .slot audio{height:30px;margin-top:6px;width:100%}
+  .chip{font-size:12px;padding:1px 10px;border-radius:12px;background:#d9d9e3;color:#111}.slot.friend .chip{background:#4d7cff;color:#fff}
+  .f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  select,input,button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid #3a3a46;background:#22222c;color:#e8e8ee}
+  button{cursor:pointer}
+  #copy{background:#ffd23f;color:#111;border:0;font-weight:700}
+  #copied{color:#ffd23f;font-size:13px}
+  table{border-collapse:collapse;width:100%}
+  td,th{border-bottom:1px solid #23232d;padding:8px 12px;text-align:left;vertical-align:middle}
+  th{color:#9a9aa8;font-weight:400;font-size:13px}
+  tr.on-me td:first-child{box-shadow:inset 4px 0 #d9d9e3}
+  tr.on-friend td:first-child{box-shadow:inset 4px 0 #4d7cff}
+  td small{color:#8a8a98}
+  td:last-child{white-space:nowrap}
+  audio{height:32px}
+  .b-me{border-color:#d9d9e3}.b-friend{border-color:#4d7cff}
+  .b-me.sel{background:#d9d9e3;color:#111}.b-friend.sel{background:#4d7cff;color:#fff}
+</style></head><body>
+<header>
+  <h1>목소리 보드 — AXON 썰 광고 (나 / 친구)</h1>
+  <p class="sub">미리듣기를 들어 보고 줄마다 <b>나로</b> · <b>친구로</b> 버튼을 누르세요. 미리듣기는 타입캐스트가 올려 둔 샘플을 재생할 뿐이라 크레딧을 쓰지 않습니다. 고른 값은 이 브라우저에 저장됩니다. 다 고르면 «고른 목소리 복사»를 눌러 Claude 에게 붙여 넣으세요.</p>
+  <div class="slots">
+    <div class="slot me"><h2><span class="chip">나</span> 글쓴이 · 서술 · 내 대사</h2><div class="pick" id="pk-me">아직 안 고름</div><div id="au-me"></div>
+      <div class="lines">읽을 줄 11개 · 예: «맨날 커피만 먹는 사람 주목!» «그런데 친구가 카톡으로 이렇게 물어보는 거임!» «“몰라…”»</div></div>
+    <div class="slot friend"><h2><span class="chip">친구</span> 카톡으로 묻는 친구</h2><div class="pick" id="pk-friend">아직 안 고름</div><div id="au-friend"></div>
+      <div class="lines">읽을 줄 6개 · 예: «“그 커피, 카페인 몇 mg인지 알아?”» «“바로 에너지 드링크!”»</div></div>
+  </div>
+  <div class="f">
+    성별 <select id="g"><option value="">전체</option><option value="male">남성</option><option value="female">여성</option></select>
+    나이 <select id="ag"><option value="">전체</option><option>child</option><option>teenager</option><option selected>young_adult</option><option>middle_age</option><option>elder</option></select>
+    용도 <select id="u"><option value="">전체</option></select>
+    이름 <input id="q" placeholder="이름 검색" size="10">
+    <b id="n"></b>
+    <span style="flex:1"></span>
+    <button id="copy">고른 목소리 복사</button><span id="copied"></span>
+  </div>
+</header>
+<table><thead><tr><th>이름</th><th>성별 · 나이</th><th>용도</th><th>감정</th><th>미리듣기</th><th>고르기</th></tr></thead><tbody id="tb"></tbody></table>
+<script>
+const $ = i => document.getElementById(i), KEY = 'ssul-axon-01-voices';
+let V = [], pick = JSON.parse(localStorage.getItem(KEY) || '{}');
+const nm = v => (v.voice_name && (v.voice_name.kor || v.voice_name.eng)) || v.voice_id;
+const emo = v => ((v.models || []).find(m => m.version === 'ssfm-v31') || {}).emotions || [];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function slot(role) {
+  const v = V.find(x => x.voice_id === pick[role]);
+  $('pk-' + role).textContent = v ? `${nm(v)} · ${v.gender} · ${v.age}` : '아직 안 고름';
+  $('au-' + role).innerHTML = v && v.preview_url ? `<audio controls preload="none" src="${esc(v.preview_url)}"></audio>` : '';
+}
+function draw() {
+  const g = $('g').value, a = $('ag').value, u = $('u').value, q = $('q').value.trim();
+  const rows = V.filter(v => (!g || v.gender === g) && (!a || v.age === a) && (!u || (v.use_cases || []).includes(u)) && (!q || nm(v).includes(q) || (v.voice_name?.eng || '').toLowerCase().includes(q.toLowerCase())) && emo(v).length);
+  $('n').textContent = rows.length + '개';
+  $('tb').innerHTML = rows.map(v => {
+    const me = pick.me === v.voice_id, fr = pick.friend === v.voice_id;
+    return `<tr class="${me ? 'on-me' : ''} ${fr ? 'on-friend' : ''}"><td><b>${esc(nm(v))}</b><br><small>${esc(v.voice_name?.eng || '')}</small></td>
+      <td>${esc(v.gender)}<br><small>${esc(v.age)}</small></td><td><small>${esc((v.use_cases || []).join(', '))}</small></td>
+      <td><small>${esc(emo(v).join(', '))}</small></td>
+      <td>${v.preview_url ? `<audio controls preload="none" src="${esc(v.preview_url)}"></audio>` : '(없음)'}</td>
+      <td><button class="b-me ${me ? 'sel' : ''}" data-r="me" data-id="${v.voice_id}">나로</button> <button class="b-friend ${fr ? 'sel' : ''}" data-r="friend" data-id="${v.voice_id}">친구로</button></td></tr>`;
+  }).join('');
+}
+$('tb').onclick = e => { const b = e.target.closest('button'); if (!b) return; pick[b.dataset.r] = b.dataset.id; localStorage.setItem(KEY, JSON.stringify(pick)); slot(b.dataset.r); draw(); };
+// 한 미리듣기가 재생되면 다른 것은 멈춘다
+document.addEventListener('play', e => document.querySelectorAll('audio').forEach(a => a !== e.target && a.pause()), true);
+['g', 'ag', 'u'].forEach(i => $(i).onchange = draw); $('q').oninput = draw;
+$('copy').onclick = async () => {
+  const line = r => { const v = V.find(x => x.voice_id === pick[r]); return v ? `${nm(v)} (${v.voice_id})` : '(안 고름)'; };
+  const t = `나: ${line('me')} / 친구: ${line('friend')}`;
+  try { await navigator.clipboard.writeText(t); $('copied').textContent = '복사됨 — ' + t; } catch (_) { $('copied').textContent = t; }
+};
+fetch('../../assets/typecast/voices.json').then(r => r.json()).then(d => {
+  V = d; const uses = [...new Set(V.flatMap(v => v.use_cases || []))].sort();
+  $('u').innerHTML = '<option value="">전체</option>' + uses.map(x => `<option${x === 'TikTok/Reels/Shorts' ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  slot('me'); slot('friend'); draw();
+}).catch(e => { $('tb').innerHTML = `<tr><td>목록을 못 읽음: ${esc(e.message)} — 작업 폴더 서버(8790)로 열어 주세요</td></tr>`; });
+</script></body></html>

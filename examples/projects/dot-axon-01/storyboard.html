@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스토리보드</title>
+<!--
+  장면표(JSON)를 읽어 장면별 정지 칸 · 자막 · 길이 · 메모를 한 페이지에 그린다.
+
+  장면표를 넣는 방법(셋 중 하나)
+    1) scripts/build_storyboard.py scenes.json  → 아래 <script id="scenes-data"> 안에 장면표를 넣은 html 을 만든다(권장. 파일만 열어도 보임)
+    2) 서버로 열 때: storyboard.html?data=scenes.json
+    3) 화면의 «장면표 열기» 버튼으로 JSON 파일 고르기
+
+  장면표 형식은 templates/scenes.example.json 을 보세요.
+  "sketch" 에 그림 파일 경로(이 html 기준)를 넣으면 그 칸에 그림이 들어가고, 비어 있으면 상자와 화면 설명이 들어간다.
+-->
+<style>
+  :root{
+    --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1f23; --muted:#6b707a; --line:#dcdad3;
+    --frame:#eceae4; --frame-line:#b9b6ad; --accent:#2f6fd6; --warn:#b4570c; --warn-bg:#fff3e4;
+    --cap-bg:rgba(0,0,0,.72); --cap-ink:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#141518; --paper:#1d1f23; --ink:#e8e9ec; --muted:#9aa0aa; --line:#30333a;
+      --frame:#25282e; --frame-line:#4a4e57; --accent:#6aa2ff; --warn:#ffb36b; --warn-bg:#3a2a18;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141518; --paper:#1d1f23; --ink:#e8e9ec; --muted:#9aa0aa; --line:#30333a;
+    --frame:#25282e; --frame-line:#4a4e57; --accent:#6aa2ff; --warn:#ffb36b; --warn-bg:#3a2a18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
+  header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:24px;margin:0;letter-spacing:-0.01em}
+  .meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+  .meta b{color:var(--ink)}
+  .memo{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .tools{display:flex;gap:8px;align-items:center}
+  .tools button,.tools label{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+
+  /* 장면 길이 띠 */
+  .strip{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--paper);margin-bottom:6px}
+  .strip a{display:flex;align-items:center;justify-content:center;min-width:0;color:var(--ink);text-decoration:none;font-size:12px;
+    border-right:1px solid var(--line);white-space:nowrap;overflow:hidden}
+  .strip a:nth-child(odd){background:var(--frame)}
+  .strip a:last-child{border-right:0}
+  .strip a.gap{background:repeating-linear-gradient(45deg,var(--warn-bg),var(--warn-bg) 4px,transparent 4px,transparent 8px);color:var(--warn)}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:16px}
+
+  .checks{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  .checks ul{margin:4px 0 0;padding-left:18px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;break-inside:avoid}
+  .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .no{font-weight:800;font-size:17px}
+  .time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .time b{color:var(--ink)}
+  .frame{position:relative;width:100%;border-radius:8px;overflow:hidden;background:var(--frame);border:1.5px dashed var(--frame-line)}
+  .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .frame .sk{position:absolute;inset:0;padding:14px 12px 64px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}
+  .frame .sk .tag{font-size:11px;letter-spacing:.04em;border:1px solid var(--frame-line);border-radius:4px;padding:0 6px;align-self:flex-start}
+  .frame .cap{position:absolute;left:8%;right:8%;bottom:9%;text-align:center;font-weight:700;font-size:14px;line-height:1.35;
+    color:var(--cap-ink);background:var(--cap-bg);border-radius:6px;padding:5px 8px}
+  .frame.has-img{border-style:solid}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13.5px}
+  dt{color:var(--muted);white-space:nowrap}
+  dd{margin:0;white-space:pre-wrap}
+  .empty{color:var(--muted)}
+  #drop{border:2px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted)}
+
+  @media print{
+    body{background:#fff}
+    .tools{display:none}
+    .grid{grid-template-columns:repeat(3,1fr)}
+    .card{border-color:#ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">스토리보드</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="tools">
+      <label>장면표 열기 <input type="file" id="pick" accept=".json,application/json" hidden></label>
+      <button onclick="window.print()">인쇄 · PDF</button>
+    </div>
+  </header>
+  <p class="memo" id="memo"></p>
+  <div id="board"></div>
+</div>
+
+<!-- build_storyboard.py 가 이 안에 장면표(JSON)를 넣는다. 손으로 넣어도 된다. -->
+<script type="application/json" id="scenes-data">
+{
+  "title": "AXON 도트 과학 v4 — 카페인은 어떻게 피곤함을 가릴까 (스토리보드)",
+  "project": "dot-axon-01",
+  "size": {
+    "width": 1080,
+    "height": 1920
+  },
+  "memo": "레퍼런스 4편 비교(assets/ref-compare.md) 반영 — 무대 5개(A 책상 · B 3D 머리 · C 시냅스 · D 숫자 · E AXON), 캐릭터, 위쪽 짧은 글자(스토리보드에선 아래에 겹쳐 보임), 숫자 주인공, 3D 는 유리 + 흰 선 + 빛. 문장은 facts.md «확인됨» 표현만. 12~13번 광고 구간.",
+  "scenes": [
+    {
+      "no": 1,
+      "start": 0.0,
+      "end": 2.95,
+      "screen": "[A 책상 · dot] 꽉 찬 도트 방(벽지 · 밤 창문 · 스탠드). 책상 앞 사람이 크게 하품, 머그 김, 모니터 빛. 머리 위 배터리 한 칸 깜빡. 위쪽 짧은 도트 글자, «카페인» 노란색",
+      "caption": "졸음, 카페인으로 없앨 수 있을까?",
+      "sound": "8비트 하품 · «?»",
+      "note": "근거 질문(사실 아님); 위쪽 글자 18자 → 2.95초",
+      "sketch": "sketches_v4/c01.png"
+    },
+    {
+      "no": 2,
+      "start": 2.95,
+      "end": 5.6,
+      "screen": "[B 3D 머리 · 3d] 카메라가 사람 머리로 들어가 유리 머리(흰 모서리 선) 속 빛나는 뇌. 별 있는 어두운 배경, 주황 · 파랑 빛 입자가 뇌 안 한 점으로 모이며 다가감(ref-03 결)",
+      "caption": "답은 뇌 속 작은 «자리»에",
+      "sound": "휙 · 반짝",
+      "note": "근거 F5; 위쪽 글자 14자 → 2.65초",
+      "sketch": "sketches_v4/c02.png"
+    },
+    {
+      "no": 3,
+      "start": 5.6,
+      "end": 8.55,
+      "screen": "[C 시냅스 무대 · to-dot] 3D → 도트로 넘어가며 화면 가득 시냅스 단면 무대(위 = 신경 끝 조직, 아래 = 받는 막과 의자 모양 수용체 5개). 졸린 얼굴의 보라 아데노신이 하나씩 떨어지고 오른쪽 위 큰 숫자 ×1 → ×18 이 올라감",
+      "caption": "오래 깨어 있으면 아데노신이 쌓여요",
+      "sound": "톡톡 + 숫자 틱",
+      "note": "근거 F6; 위쪽 글자 18자 → 2.95초",
+      "sketch": "sketches_v4/c03.png"
+    },
+    {
+      "no": 4,
+      "start": 8.55,
+      "end": 11.35,
+      "screen": "[C 시냅스 무대 · dot] 같은 무대. 아데노신이 의자에 털썩 앉고 머리 위 «Zzz» 말풍선, 막 아래로 보라 신호 물결이 퍼짐",
+      "caption": "자리에 앉으면 '피곤해' 신호!",
+      "sound": "털썩 ×5 · 하강음 · «!»",
+      "note": "근거 F7 F20; 위쪽 글자 16자 → 2.80초",
+      "sketch": "sketches_v4/c04.png"
+    },
+    {
+      "no": 5,
+      "start": 11.35,
+      "end": 14.15,
+      "screen": "[C 시냅스 무대 · dot] 같은 무대 위쪽에서 눈 뜬 갈색 카페인 캐릭터들이 내려옴. 왼쪽 위 큰 숫자 0 → 30분 카운트. 아래 작게 «사람마다 다를 수 있어요»",
+      "caption": "마시고 약 30분, 카페인 도착",
+      "sound": "타이머 틱 · 딩",
+      "note": "근거 F17 F19; 위쪽 글자 16자 → 2.80초",
+      "sketch": "sketches_v4/c05.png"
+    },
+    {
+      "no": 6,
+      "start": 14.15,
+      "end": 16.65,
+      "screen": "[C 시냅스 무대 · dot] 카페인이 «비켜!» 하며 아데노신을 밀어내고 의자에 앉음. 쫓겨난 아데노신은 «?!», «Zzz» 말풍선이 하나씩 꺼짐",
+      "caption": "자리를 먼저 막아 버려요",
+      "sound": "딱 ×4 · 삑",
+      "note": "근거 F8; 위쪽 글자 12자 → 2.50초",
+      "sketch": "sketches_v4/c06.png"
+    },
+    {
+      "no": 7,
+      "start": 16.65,
+      "end": 19.53,
+      "screen": "[C 시냅스 무대 · dot] 카메라가 살짝 빠지며 의자는 전부 카페인, 그 위로 아데노신이 잔뜩 쌓여 땀 흘리는 그림. 큰 숫자 «아데노신 ×18 그대로»",
+      "caption": "피로는 그대로, 신호만 가린 것!",
+      "sound": "«!» · 흔들림",
+      "note": "근거 F8 F9; 위쪽 글자 17자 → 2.88초",
+      "sketch": "sketches_v4/c07.png"
+    },
+    {
+      "no": 8,
+      "start": 19.53,
+      "end": 22.33,
+      "screen": "[D 숫자 무대 · dot] 꽉 찬 도트 부엌 선반 배경. 가운데 거대한 도트 숫자가 0 → 400mg 으로 올라가고, 그 아래 게이지가 노랗게 참. 아래 작게 «출처: 식품의약품안전처»",
+      "caption": "성인 하루 최대 400mg 이하",
+      "sound": "숫자 틱(점점 빠르게) · 딩",
+      "note": "근거 F10; 위쪽 글자 16자 → 2.80초",
+      "sketch": "sketches_v4/c08.png"
+    },
+    {
+      "no": 9,
+      "start": 22.33,
+      "end": 25.06,
+      "screen": "[D 숫자 무대 · dot] 같은 무대. 커피잔 4개가 하나씩 떨어지며 숫자가 400 을 넘어 빨갛게 깜빡(넘는 정도의 숫자는 쓰지 않고 «400+»). 게이지 끝이 빨강",
+      "caption": "커피 4잔이면 넘을 수 있어요",
+      "sound": "착지 ×4 · 경고음",
+      "note": "근거 F22; 위쪽 글자 15자 → 2.73초",
+      "sketch": "sketches_v4/c09.png"
+    },
+    {
+      "no": 10,
+      "start": 25.06,
+      "end": 28.23,
+      "screen": "[D 숫자 무대 · dot] 작은 사람 캐릭터의 심장이 크게 쿵쿵, 머리 위 번개 표시(불안 · 신경과민). 배경 빨간 비네팅이 박동에 맞춰 깜빡",
+      "caption": "넘치면 두근거림 · 불안이 올 수 있어요",
+      "sound": "심장 박동 · 경고",
+      "note": "근거 F21; 위쪽 글자 21자 → 3.17초",
+      "sketch": "sketches_v4/c10.png"
+    },
+    {
+      "no": 11,
+      "start": 28.23,
+      "end": 31.25,
+      "screen": "[A 책상 · dot] 처음 방으로 돌아옴(같은 구도). 사람이 캔 옆면 표시를 들여다봄, 배터리는 그대로 한 칸(효능 표현 없음)",
+      "caption": "그래서 양을 알고 마시는 게 중요해요",
+      "sound": "«!» · 정리음",
+      "note": "근거 F9 F10; 위쪽 글자 19자 → 3.02초",
+      "sketch": "sketches_v4/c11.png"
+    },
+    {
+      "no": 12,
+      "start": 31.25,
+      "end": 34.35,
+      "screen": "[E AXON(광고) · 3d] 유리처럼 반사하는 3D AXON 캔(검정 무광 + 파란 신경 무늬가 은은히 빛남), 흰 모서리 선 · 빛 번짐. 캔 아래 표기 쪽으로 카메라가 내려가 이름표 «고카페인 함유 · 355mL». 왼쪽 위 «광고 · 가상 제품»",
+      "caption": "AXON은 캔에 «고카페인 함유» 표시",
+      "sound": "캔 따는 칙 · 이름표",
+      "note": "근거 F13 F14; 위쪽 글자 20자 → 3.10초",
+      "sketch": "sketches_v4/c12.png"
+    },
+    {
+      "no": 13,
+      "start": 34.35,
+      "end": 37.95,
+      "screen": "[E AXON(광고) · 3d] 블루 · 레드 · ZERO 세 캔이 빛 입자 속에 나란히. 아래 가상 제품 고지 두 줄. 마지막 0.5초 첫 방 도트 화면으로 돌아가 반복 재생이 이어짐",
+      "caption": "알고 마시는 에너지, AXON",
+      "sound": "8비트 징글",
+      "note": "근거 F14 F16; 위쪽 글자 15자 → 3.60초",
+      "sketch": "sketches_v4/c13.png"
+    }
+  ]
+}
+</script>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const num = x => Number(x) || 0;
+  const sec = x => (Math.round(num(x) * 10) / 10).toFixed(1);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function render(data) {
+    const scenes = (data.scenes || []).slice().sort((a, b) => num(a.start) - num(b.start));
+    const W = num(data.size && data.size.width) || 1080, H = num(data.size && data.size.height) || 1920;
+    const total = scenes.length ? Math.max(...scenes.map(s => num(s.end))) : 0;
+    document.title = (data.title || '스토리보드');
+    $('#title').textContent = data.title || '스토리보드';
+    $('#meta').innerHTML = [
+      data.project ? `프로젝트 <b>${esc(data.project)}</b>` : '',
+      `장면 <b>${scenes.length}개</b>`, `전체 <b>${sec(total)}초</b>`, `화면 <b>${W}×${H}</b>`
+    ].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+    $('#memo').textContent = data.memo || '';
+
+    // 점검: 빈 시간 · 겹침 · 길이 0 · 자막 없음
+    const checks = [];
+    let strip = '', cursor = 0;
+    scenes.forEach((s, i) => {
+      const a = num(s.start), b = num(s.end), name = `장면 ${s.no != null ? s.no : i + 1}`;
+      if (b <= a) checks.push(`${name}: 끝(${sec(b)}초)이 시작(${sec(a)}초)보다 앞이거나 같습니다`);
+      if (a > cursor + 0.05) { checks.push(`${sec(cursor)}~${sec(a)}초가 어느 장면에도 없습니다`);
+        strip += `<a class="gap" style="flex:${a - cursor}" title="빈 시간">빈칸</a>`; }
+      if (a < cursor - 0.05) checks.push(`${name}이 앞 장면과 ${sec(cursor - a)}초 겹칩니다`);
+      if (!String(s.caption || '').trim()) checks.push(`${name}: 자막이 비었습니다(자막이 없는 장면이면 «(자막 없음)»이라고 적어 두세요)`);
+      strip += `<a href="#scene-${i}" style="flex:${Math.max(b - a, 0.01)}" title="${esc(name)} · ${sec(a)}–${sec(b)}초">${esc(s.no != null ? s.no : i + 1)}</a>`;
+      cursor = Math.max(cursor, b);
+    });
+
+    const cards = scenes.map((s, i) => {
+      const a = num(s.start), b = num(s.end);
+      const img = String(s.sketch || '').trim();
+      const frame = img
+        ? `<div class="frame has-img" style="aspect-ratio:${W}/${H}"><img src="${esc(img)}" alt="장면 ${esc(s.no)} 스케치">${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}</div>`
+        : `<div class="frame" style="aspect-ratio:${W}/${H}"><div class="sk"><span class="tag">스케치 자리</span><span>${esc(s.screen) || '<span class="empty">(화면 설명 없음)</span>'}</span></div>${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}</div>`;
+      const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+      return `<article class="card" id="scene-${i}">
+        <div class="head"><span class="no">장면 ${esc(s.no != null ? s.no : i + 1)}</span>
+          <span class="time">${sec(a)}–${sec(b)}초 · <b>${sec(b - a)}초</b></span></div>
+        ${frame}
+        <dl>${row('화면', s.screen)}${row('자막', s.caption)}${row('소리', s.sound)}${row('메모', s.note)}</dl>
+      </article>`;
+    }).join('');
+
+    $('#board').innerHTML =
+      (scenes.length ? `<div class="strip">${strip}</div><div class="scale"><span>0초</span><span>${sec(total / 2)}초</span><span>${sec(total)}초</span></div>` : '') +
+      (checks.length ? `<div class="checks"><b>확인할 것 ${checks.length}개</b><ul>${checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : '') +
+      (scenes.length ? `<div class="grid">${cards}</div>` : `<div id="drop">장면이 없습니다. 장면표(JSON)의 "scenes" 를 채워 주세요.</div>`);
+  }
+
+  function showError(msg) {
+    $('#board').innerHTML = `<div id="drop">${esc(msg)}<br><br>«장면표 열기»로 JSON 파일을 고르거나,<br><code>python scripts/build_storyboard.py scenes.json</code> 으로 만들어 주세요.</div>`;
+  }
+
+  $('#pick').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => render(JSON.parse(t))).catch(err => showError('장면표를 읽지 못했습니다: ' + err.message));
+  });
+
+  let embedded = null;
+  try { embedded = JSON.parse($('#scenes-data').textContent); } catch (e) { showError('넣어 둔 장면표가 JSON 형식이 아닙니다: ' + e.message); return; }
+  const q = new URLSearchParams(location.search).get('data');
+  if (q) fetch(q, { cache: 'no-store' }).then(r => r.json()).then(render).catch(err => showError(q + ' 를 읽지 못했습니다(' + err.message + ')'));
+  else if (embedded) render(embedded);
+  else showError('아직 장면표가 없습니다.');
+})();
+</script>
+</body>
+</html>

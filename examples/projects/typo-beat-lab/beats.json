@@ -1,0 +1,132 @@
+{
+ "bpm": 119.983,
+ "beat_sec": 0.50007,
+ "first_beat": 0.0063,
+ "first_beat_alt": 0.2563,
+ "grid_origin": 0.0063,
+ "beats_per_bar": 4,
+ "beats": [
+  0.0063,
+  0.5063,
+  1.0064,
+  1.5065,
+  2.0066,
+  2.5066,
+  3.0067,
+  3.5068,
+  4.0069,
+  4.5069,
+  5.007,
+  5.5071,
+  6.0071,
+  6.5072,
+  7.0073,
+  7.5074,
+  8.0074,
+  8.5075,
+  9.0076,
+  9.5077,
+  10.0077,
+  10.5078,
+  11.0079,
+  11.5079,
+  12.008,
+  12.5081,
+  13.0082,
+  13.5082,
+  14.0083,
+  14.5084,
+  15.0084,
+  15.5085,
+  16.0086,
+  16.5087,
+  17.0087,
+  17.5088,
+  18.0089,
+  18.509,
+  19.009,
+  19.5091,
+  20.0092,
+  20.5092,
+  21.0093,
+  21.5094,
+  22.0095,
+  22.5095,
+  23.0096,
+  23.5097
+ ],
+ "drops": [
+  {
+   "time": 3.5068,
+   "beat": 7,
+   "kind": "drop",
+   "strength_db": 29.0,
+   "low_db": 42.9,
+   "full_db": 8.1
+  },
+  {
+   "time": 20.0092,
+   "beat": 40,
+   "kind": "drop",
+   "strength_db": 18.7,
+   "low_db": 26.0,
+   "full_db": 7.9
+  }
+ ],
+ "breaks": [
+  {
+   "time": 18.0089,
+   "beat": 36,
+   "kind": "break",
+   "strength_db": -18.4,
+   "low_db": -25.2,
+   "full_db": -8.1
+  }
+ ],
+ "confidence": {
+  "score": 1.0,
+  "label": "높음",
+  "band_agreement": "3/3",
+  "peak_prominence": 0.851,
+  "on_off_ratio": 3.97,
+  "drift_sec": 0.0094,
+  "phase_from": "대역 투표(low, mid, high 대역이 동의)"
+ },
+ "bands": {
+  "low": {
+   "bpm_alone": 120.27,
+   "phase_at_main_bpm": 0.0135,
+   "phase_gap_sec": 0.0072,
+   "lock": 0.306
+  },
+  "mid": {
+   "bpm_alone": 120.27,
+   "phase_at_main_bpm": 0.0105,
+   "phase_gap_sec": 0.0042,
+   "lock": 0.4
+  },
+  "high": {
+   "bpm_alone": 120.27,
+   "phase_at_main_bpm": 0.477,
+   "phase_gap_sec": -0.0293,
+   "lock": 0.192
+  },
+  "full": {
+   "bpm_alone": 120.27,
+   "phase_at_main_bpm": 0.0059,
+   "phase_gap_sec": 0.0,
+   "lock": 0.3
+  }
+ },
+ "alternatives_bpm": [
+  59.99,
+  80.0,
+  94.1,
+  159.98,
+  239.97
+ ],
+ "duration": 24.0,
+ "warnings": [],
+ "note": "grid_origin 은 0초 뒤 첫 격자, first_beat 는 실제 소리가 처음 박에 떨어지는 곳. 마디 첫 박(1박)은 따로 재지 않는다 — 들어 보고 정한다.",
+ "source": "audio.wav"
+}

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>서울 지하철 노선별 이용객 순위 — 시안 v2</title>
+<!--
+  시안 v2 (세로 1080×1920) — format-ranking 틀을 바탕으로 디자인을 바꾼 판.
+  - 어두운 역 안내판 바탕 · 노선 색 원형 번호 · 순위 줄마다 노선 색 열차가 들어와 박에 «도착»
+  - 가운데 그래픽 칸: 자막마다 맞는 움직임(data.js 의 fx) — 한강 다리, 고리, 6칸 열차 등
+  - 글자 · 숫자는 전부 data.js 에서만 읽는다. window.render(t) · DURATION · READY · REVEAL
+  - 고치기 전 판: index_v1.html
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css?family=Noto+Sans+KR:400,700,900&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%}
+body{margin:0;background:#050607;color:#ddd;font:14px/1.4 sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;box-sizing:border-box}
+canvas{height:calc(100vh - 110px);aspect-ratio:9/16;background:#0e1115;box-shadow:0 0 0 1px #333}
+.bar{display:flex;gap:10px;align-items:center;width:min(520px,94vw)} input{flex:1} button{padding:6px 14px;font:inherit}
+.note{opacity:.65;font-size:12px;max-width:94vw;text-align:center}
+body.render{padding:0;display:block;background:#000} body.render .bar,body.render .note{display:none} body.render canvas{height:auto;width:1080px;box-shadow:none;display:block}
+</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="bar"><button id="pp">▶ 재생</button><input id="sc" type="range" min="0" max="1" step="0.01" value="0"><span id="tt">0.00</span></div>
+<div class="note" id="note">data.js 를 불러오는 중…</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const RENDER = Q.has('render') || navigator.webdriver || window.parent !== window;
+if (RENDER) document.body.classList.add('render');
+const dataFile = (n => (n && /^[\w\-.가-힣/]+\.js$/.test(n) && !n.includes('..') && !n.startsWith('/')) ? n : 'data.js')(Q.get('data'));
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' 을(를) 찾지 못함')); document.head.appendChild(s); }); }
+
+const c = document.getElementById('c'), x = c.getContext('2d'), W = 1080, H = 1920;
+const FONT = '"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+const COL = { bg: '#0e1115', panel: '#161b22', hi: '#1c232d', track: '#2b333e', ink: '#f4f5f7', sub: '#c3cad3', dim: '#6c7684', water: '#16406f' };
+let D, IT = [], N = 0, BEAT = .5, DUR = 1, REV = [], T_BOARD = 0, T_AFTER = [1e9], T_END = 1e9, S0 = 1, S1 = 1;
+
+// ───────── 도구 ─────────
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, eo4 = k => 1 - Math.pow(1 - k, 4);
+const eob = k => { if (k <= 0) return 0; const s = 1.7; k = clamp(k) - 1; return Math.max(0, 1 + (s + 1) * k * k * k + s * k * k); };   // 0 에서 아주 작은 음수가 나와 arc 가 멈추던 것 막음
+const bump = (t, t0, amt = .08) => t >= t0 ? 1 + amt * Math.exp(-(t - t0) * 12) : 1;
+function txt(s, X, Y, size, { w = 800, col = COL.ink, a = 1, align = 'center', base = 'middle' } = {}) {
+  if (a <= 0 || s === '' || s == null) return; x.save(); x.globalAlpha *= a; x.font = `${w} ${size}px ${FONT}`; x.textAlign = align; x.textBaseline = base; x.fillStyle = col; x.fillText(String(s), X, Y); x.restore(); }
+function tw(s, size, w = 800) { x.save(); x.font = `${w} ${size}px ${FONT}`; const v = x.measureText(String(s)).width; x.restore(); return v; }
+const fit = (s, maxW, max, w = 800) => Math.min(max, max * maxW / Math.max(1, tw(s, max, w)));
+const rr = (X, Y, w, h, r, col) => { x.fillStyle = col; x.beginPath(); x.roundRect(X, Y, Math.max(0, w), h, r); x.fill(); };
+function wrap(s, size, maxW, w = 800) { const out = []; let line = '';
+  for (const word of String(s || '').split(' ')) { const cand = line ? line + ' ' + word : word; if (tw(cand, size, w) <= maxW || !line) line = cand; else { out.push(line); line = word; } }
+  if (line) out.push(line); return out; }
+const man = v => { v = Math.round(v); const m = Math.floor(v / 10000), r = v % 10000; return m ? m + '만' + (r ? ' ' + r : '') : String(r); };
+const withUnit = v => man(v) + (D.unit || '');
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (h, to, k) => { const a = hex(h), b = hex(to); return `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k))).join(',')})`; };
+const lum = h => { const [r, g, b] = hex(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; };
+const inkOn = h => lum(h) > .28 ? '#0e1115' : '#ffffff';
+const bright = h => lum(h) < .12 ? mix(h, '#ffffff', .45) : h;   // 어두운 바탕에서 글자로 쓸 때
+const lineNo = it => String(it.name).replace(/[^0-9]/g, '');
+const byName = n => IT.find(it => it.name === n);
+
+// ───────── 자리(가림 영역: 위 250 · 아래 380 · 오른쪽 140 피함) ─────────
+const TITLE_Y = 318, SUB_Y = 392, SRC_Y = 436;
+const BOARD_TOP = 470, RH = 74, X_RANK = 56, X_BADGE = 120, X_T0 = 166, X_T1 = 900, TRAIN_H = 36;
+const PX = 40, PY = 1086, PW = 1000, PH = 300, CL = 80, CR = 900, CM = 490;
+const CAP_Y = 1430, BODY_Y = 1498;
+
+// ───────── 열차 그리기 ─────────
+// 꼬리 xa → 앞머리 xb(오른쪽). 앞머리는 둥글게, 창문 줄, 아래 짙은 띠, 칸 사이 틈.
+function train(xa, xb, yc, h, col, { dark = 0, car = 150, win = .72 } = {}) {
+  const L = xb - xa; if (L <= 2) return; const y = yc - h / 2;
+  x.save();
+  x.fillStyle = col; x.beginPath(); x.roundRect(xa, y, L, h, [6, h * .55, h * .3, 6]); x.fill();
+  x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(xa, y + h * .78, L - h * .25, h * .22);
+  x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(xa, y + h * .62, L - h * .3, Math.max(2, h * .07));
+  const wy = y + h * .18, wh = h * .3, ww = h * .42, gap = h * win;
+  x.globalAlpha = 1 - dark * .75;
+  for (let wx = xb - h * 1.25; wx > xa + 6; wx -= gap) { x.fillStyle = 'rgba(235,245,255,.92)'; x.beginPath(); x.roundRect(wx - ww, wy, ww, wh, 3); x.fill(); }
+  x.globalAlpha = 1;
+  x.fillStyle = 'rgba(12,16,22,.75)'; x.beginPath(); x.roundRect(xb - h * .78, wy - h * .02, h * .5, wh + h * .06, [3, h * .3, 3, 3]); x.fill();
+  if (car) { x.fillStyle = COL.bg; for (let cx = xb - car; cx > xa + 10; cx -= car) x.fillRect(cx, y, 3, h); }
+  x.fillStyle = dark > .5 ? 'rgba(255,230,140,.25)' : 'rgba(255,240,170,.95)'; x.beginPath(); x.arc(xb - h * .16, y + h * .62, Math.max(2, h * .06), 0, 7); x.fill();
+  x.restore(); }
+function rail(x0, x1, y) { x.save(); x.strokeStyle = COL.track; x.lineWidth = 4; x.beginPath(); x.moveTo(x0, y); x.lineTo(x1, y); x.stroke();
+  x.strokeStyle = 'rgba(255,255,255,.06)'; x.lineWidth = 3; for (let k = x0 + 10; k < x1; k += 26) { x.beginPath(); x.moveTo(k, y + 2); x.lineTo(k, y + 9); x.stroke(); } x.restore(); }
+function badge(X, Y, r, it, a = 1, s = 1) { x.save(); x.globalAlpha *= a; x.translate(X, Y); x.scale(s, s);
+  x.fillStyle = it.color; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.restore(); txt(lineNo(it), X, Y + r * .04, r * 1.15 * s, { w: 900, col: inkOn(it.color), a }); }
+
+// ───────── 순위표 ─────────
+const scaleAt = t => lerp(S0, S1, eio(seg(t, REV[0] + 2 * BEAT - .5, REV[0] + 2 * BEAT)));
+function curRank(t) { for (let i = 0; i < N; i++) if (t >= REV[i] - BEAT) return i; return -1; }
+function board(t, alpha) {
+  if (alpha <= 0) return; const sc = scaleAt(t), cur = curRank(t), ended = t >= T_AFTER[0];
+  x.save(); x.globalAlpha = alpha;
+  for (let i = N - 1; i >= 0; i--) { const it = IT[i], R = REV[i], y = BOARD_TOP + i * RH, yc = y + RH / 2, on = t >= R - BEAT;
+    const shown = seg(t, T_BOARD + (N - 1 - i) * .05, T_BOARD + (N - 1 - i) * .05 + .15);
+    x.save(); x.globalAlpha *= shown * (on && !ended && cur !== i ? .62 : 1);
+    if (i === cur && !ended) { rr(26, y + 3, 1028, RH - 6, 16, COL.hi); rr(26, y + 3, 7, RH - 6, 3, it.color); }
+    txt(String(it.rank ?? i + 1), X_RANK, yc + 2, 40 * (on ? bump(t, R, .25) : 1), { w: 900, col: on ? COL.ink : COL.dim });
+    rail(X_T0, X_T1, yc + TRAIN_H / 2 + 7);
+    if (t >= R) badge(X_BADGE, yc, 26, it, 1, eob(seg(t, R, R + .25)));
+    else { x.save(); x.strokeStyle = COL.dim; x.lineWidth = 3; x.setLineDash([5, 6]); x.beginPath(); x.arc(X_BADGE, yc, 25, 0, 7); x.stroke(); x.restore(); txt('?', X_BADGE, yc + 1, 30, { w: 900, col: COL.dim }); }
+    if (on) { const p = eo4(seg(t, R - BEAT, R)), L = Math.max(30, it.value / sc * (X_T1 - X_T0 - 200)), xb = X_T0 + L * p + (1 - p) * 0;
+      x.save(); x.beginPath(); x.rect(X_T0, y, W - X_T0, RH); x.clip(); train(xb - L, xb, yc, TRAIN_H, it.color, { car: 0, win: 1.3 }); x.restore();
+      if (p > .2) { const lab = t >= R ? withUnit(it.value) : withUnit(it.value * p), ls = 28, lw = tw(lab, ls, 900), vis = Math.min(xb, W) - X_T0;
+        txt(lab, xb + 16, yc, ls, { w: 900, align: 'left', col: i === cur && !ended ? '#fff' : COL.sub }); } }
+    x.restore(); }
+  x.restore(); }
+
+// ───────── 그래픽 칸(fx) ─────────
+const FX = {
+  // 8호선: 6칸 열차가 들어와 서고, 칸 번호가 하나씩
+  cars(u, it, f) { const n = f.n || 6, cw = 112, g = 10, tot = n * (cw + g) - g, x0 = CM - tot / 2 + (1 - eo4(seg(u, 0, .9))) * -1000, yc = PY + 196;
+    rail(CL - 20, CR + 20, yc + 40);
+    for (let k = 0; k < n; k++) { const xa = x0 + k * (cw + g); train(xa, xa + cw, yc, 64, it.color, { car: 0 });
+      const t0 = 1 + k * .14; if (u >= t0) { const s = eob(seg(u, t0, t0 + .2)); x.save(); x.translate(xa + cw / 2, yc - 70); x.scale(s, s); rr(-24, -24, 48, 48, 24, '#fff'); x.restore(); txt(k + 1, xa + cw / 2, yc - 69, 30 * s, { w: 900, col: it.color }); } }
+    if (u >= 1 + n * .14) txt(f.label, CM, PY + 58, 58 * bump(u, 1 + n * .14, .15), { w: 900, col: bright(it.color) }); },
+  // 1호선: 서울역~청량리만 밝게, 나머지는 점선
+  segment(u, it, f) { const y = PY + 165, a = CM - 190, b = CM + 190, p = eo4(seg(u, .15, 1));
+    x.save(); x.strokeStyle = COL.dim; x.lineWidth = 10; x.lineCap = 'round'; x.setLineDash([2, 22]); x.beginPath(); x.moveTo(CL, y); x.lineTo(CR, y); x.stroke(); x.restore();
+    x.save(); x.strokeStyle = it.color; x.lineWidth = 22; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, y); x.lineTo(lerp(a, b, p), y); x.stroke(); x.restore();
+    for (const [sx, lab, t0] of [[a, f.a, .1], [b, f.b, 1]]) { const s = eob(seg(u, t0, t0 + .25)); if (s <= 0) continue;
+      x.save(); x.translate(sx, y); x.scale(s, s); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 20, 0, 7); x.fill(); x.lineWidth = 7; x.strokeStyle = it.color; x.stroke(); x.restore();
+      txt(lab, sx, y + 62, 34, { w: 900, a: s }); }
+    if (u > 1) { const k = .5 - .5 * Math.cos((u - 1) * 2.2), xb = lerp(a + 40, b + 10, k); train(xb - 80, xb, y - 40, 24, mix(it.color, '#ffffff', .25), { car: 0 }); }
+    txt(f.mid, CM, PY + 58, 40, { w: 900, col: bright(it.color), a: seg(u, 1, 1.2) });
+    txt(f.out, CM, PY + 272, 25, { w: 700, col: COL.dim, a: seg(u, 1.3, 1.5) }); },
+  // 6호선: 한쪽 끝이 고리 — 한 방향으로만 빙
+  loop(u, it, f) { const cx = CL + 150, cy = PY + 160, r = 92, ex = CR - 40, p = eo4(seg(u, 0, .8));
+    x.save(); x.strokeStyle = it.color; x.lineWidth = 16; x.lineCap = 'round';
+    x.beginPath(); x.moveTo(cx + r, cy); x.lineTo(lerp(cx + r, ex, p), cy); x.stroke();
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2 * p); x.stroke(); x.restore();
+    if (p >= 1) { for (let k = 0; k < 4; k++) { const an = -k * Math.PI / 2 - Math.PI / 4 - u * .6; x.save(); x.translate(cx + Math.cos(an) * r, cy + Math.sin(an) * r); x.rotate(an - Math.PI / 2 + Math.PI);
+        x.strokeStyle = '#fff'; x.lineWidth = 5; x.lineCap = 'round'; x.beginPath(); x.moveTo(-9, -8); x.lineTo(0, 2); x.lineTo(9, -8); x.stroke(); x.restore(); }
+      const an = -u * 2.2; x.save(); x.translate(cx + Math.cos(an) * r, cy + Math.sin(an) * r); x.rotate(an - Math.PI / 2); rr(-30, -14, 60, 28, 10, '#fff'); rr(-24, -8, 48, 16, 6, it.color); x.restore(); }
+    x.save(); x.fillStyle = '#fff'; x.beginPath(); x.arc(ex, cy, 14 * eob(seg(u, .8, 1)), 0, 7); x.fill(); x.restore();
+    txt(f.end, ex, cy + 50, 30, { w: 800, a: seg(u, .8, 1) });
+    txt(f.loop, cx, cy, 30, { w: 900, a: seg(u, .6, .9) });
+    txt(f.dir, CM + 90, PY + 82, 50, { w: 900, col: bright(it.color), a: seg(u, 1, 1.2) }); },
+  // 4호선: 전기 방식이 바뀌는 구간에서 잠깐 어두워짐
+  dark(u, it, f) { const y = PY + 170, z0 = CM - 90, z1 = CM + 90, L = 280, xb = lerp(CL - 40, CR + L + 60, seg(u, .1, 2.8)), mid = xb - L / 2;
+    const inZone = clamp(1 - Math.abs(mid - CM) / 150) ;
+    x.save(); x.fillStyle = 'rgba(255,212,0,.10)'; x.fillRect(z0, PY + 70, z1 - z0, 170);
+    x.strokeStyle = 'rgba(255,212,0,.6)'; x.setLineDash([8, 8]); x.lineWidth = 3; x.beginPath(); x.moveTo(z0, PY + 70); x.lineTo(z0, PY + 240); x.moveTo(z1, PY + 70); x.lineTo(z1, PY + 240); x.stroke(); x.restore();
+    bolt(CM, PY + 100, 1);
+    rail(CL - 20, CR + 20, y + 34);
+    x.save(); x.beginPath(); x.rect(PX, PY, PW, PH); x.clip(); train(xb - L, xb, y, 56, it.color, { dark: inZone, car: 140 }); x.restore();
+    txt(f.a, (CL + z0) / 2, PY + 262, 30, { w: 800, col: COL.sub }); txt(f.b, (z1 + CR) / 2, PY + 262, 30, { w: 800, col: COL.sub });
+    txt(f.a2, (CL + z0) / 2, PY + 52, 28, { w: 700, col: COL.dim }); txt(f.b2, (z1 + CR) / 2, PY + 52, 28, { w: 700, col: COL.dim });
+    if (inZone > 0) { x.save(); x.globalAlpha = inZone * .62; x.fillStyle = '#000'; x.fillRect(PX, PY, PW, PH); x.restore(); bolt(CM, PY + 100, 1 + inZone * .3); } },
+  // 3호선: 한강 위 다리를 건너는 열차
+  bridge(u, it, f) { const deck = PY + 176, L = 330, xb = lerp(PX - 20, CR + L + 80, seg(u, .1, 2.6));
+    x.save(); x.beginPath(); x.roundRect(PX, PY, PW, PH, 28); x.clip();
+    x.fillStyle = COL.water; x.fillRect(PX, deck + 30, PW, PH);
+    x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 3; for (let k = 0; k < 3; k++) { x.beginPath(); for (let X = PX; X <= PX + PW; X += 10) { const Y = deck + 62 + k * 30 + Math.sin(X * .03 + u * 3 + k) * 5; X === PX ? x.moveTo(X, Y) : x.lineTo(X, Y); } x.stroke(); }
+    x.fillStyle = '#9aa3af'; for (let X = PX + 90; X < PX + PW; X += 170) x.fillRect(X - 9, deck, 18, 110);
+    x.fillStyle = '#c7ced8'; x.fillRect(PX, deck, PW, 16);
+    train(xb - L, xb, deck - 26, 52, it.color, { car: 110 });
+    x.restore();
+    txt(f.bridge, CL, PY + 58, 40, { w: 900, align: 'left', col: bright(it.color) });
+    txt(f.river, CR - 20, PY + 262, 34, { w: 900, align: 'right', col: 'rgba(255,255,255,.75)' }); },
+  // 7호선: 경기 · 서울 · 인천 칸이 열차가 지날 때마다 켜짐
+  regions(u, it, f) { const y = PY + 200, a = CL + 20, b = CR - 20, p = seg(u, .2, 2.2), tx = lerp(a, b, eio(p)), rs = f.regions || [];
+    x.save(); x.strokeStyle = COL.track; x.lineWidth = 14; x.lineCap = 'round'; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke();
+    x.strokeStyle = it.color; x.beginPath(); x.moveTo(a, y); x.lineTo(tx, y); x.stroke(); x.restore();
+    rs.forEach((r, k) => { const cx = lerp(a + 120, b - 120, rs.length > 1 ? k / (rs.length - 1) : .5), on = tx >= cx - 110, s = on ? eob(seg(u, .2 + 2 * (k / Math.max(1, rs.length - 1)) * .9, .45 + 2 * (k / Math.max(1, rs.length - 1)) * .9)) : 1;
+      x.save(); x.translate(cx, PY + 100); x.scale(s, s); if (on) rr(-100, -42, 200, 84, 20, it.color); else { x.strokeStyle = COL.dim; x.lineWidth = 3; x.beginPath(); x.roundRect(-100, -42, 200, 84, 20); x.stroke(); } x.restore();
+      txt(r, cx, PY + 101, 42 * s, { w: 900, col: on ? inkOn(it.color) : COL.dim }); });
+    train(tx - 70, tx + 10, y, 30, '#fff', { car: 0 });
+    txt(f.from, a - 10, y + 50, 26, { w: 700, col: COL.sub, align: 'left' }); txt(f.to, b + 10, y + 50, 26, { w: 700, col: COL.sub, align: 'right' }); },
+  // 5호선: 한강 밑 터널 두 번 + 역 수 세기
+  under(u, it, f) { const top = PY + 120, ty = PY + 222, L = 240, xb = lerp(PX - 10, CR + L + 60, seg(u, .1, 2.7));
+    x.save(); x.beginPath(); x.roundRect(PX, PY, PW, PH, 28); x.clip();
+    x.fillStyle = '#2a2219'; x.fillRect(PX, top, PW, PH);
+    x.fillStyle = '#3a2f22'; x.fillRect(PX, top, PW, 10);
+    for (const [r0, r1] of [[CL + 90, CL + 280], [CL + 470, CL + 660]]) { x.fillStyle = COL.water; x.beginPath(); x.moveTo(r0 - 30, top); x.lineTo(r1 + 30, top); x.lineTo(r1, top + 52); x.lineTo(r0, top + 52); x.fill();
+      txt(f.river, (r0 + r1) / 2, top + 26, 24, { w: 800, col: 'rgba(255,255,255,.7)' }); }
+    x.fillStyle = '#0b0d10'; x.beginPath(); x.roundRect(PX - 10, ty - 36, PW + 20, 72, 36); x.fill();
+    train(xb - L, xb, ty, 46, it.color, { car: 120 });
+    x.restore();
+    const n = Math.round((f.count || 0) * eo4(seg(u, .1, 1.6)));
+    txt(n + (f.countLabel || ''), CL, PY + 60, 56, { w: 900, align: 'left', col: bright(it.color) });
+    txt(f.times, CR - 10, PY + 60, 40, { w: 900, align: 'right', col: COL.ink, a: seg(u, 1.6, 1.8) }); },
+  // 2호선 1위: 큰 숫자가 올라가고 초록 열차가 길게 지나감
+  count(u, it, f) { const p = eo4(seg(u, 0, 1.2)), L = 900, xb = lerp(PX, PX + PW + L, seg(u, 0, 2.6));
+    x.save(); x.beginPath(); x.roundRect(PX, PY, PW, PH, 28); x.clip(); rail(PX, PX + PW, PY + 268); x.globalAlpha = .9; train(xb - L, xb, PY + 244, 34, it.color, { car: 140 }); x.restore();
+    for (let k = 0; k < 14; k++) { const an = k / 14 * Math.PI * 2, r0 = 150 + (u * 120) % 60, a = 1 - seg(u, 1.1, 2); if (u < 1.1 || a <= 0) continue; x.save(); x.globalAlpha = a * .7; x.strokeStyle = bright(it.color); x.lineWidth = 5; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(CM + Math.cos(an) * r0 * 1.9, PY + 135 + Math.sin(an) * r0 * .55); x.lineTo(CM + Math.cos(an) * (r0 + 30) * 1.9, PY + 135 + Math.sin(an) * (r0 + 30) * .55); x.stroke(); x.restore(); }
+    txt(f.label, CM, PY + 50, 32, { w: 700, col: COL.sub });
+    txt(withUnit(it.value * p), CM, PY + 135, 96 * bump(u, 1.2, .1), { w: 900, col: bright(it.color) }); },
+  // 1위 뒤: 2위 + 3위 이어 붙여도 1위보다 짧음
+  sum(u, it, f) { const A = byName(f.a), B = byName(f.b), C = byName(f.c); if (!A || !B || !C) return;
+    const x0 = CL + 150, span = CR - x0 - 10, k = span / C.value, pa = eo4(seg(u, .1, .6)), pb = eo4(seg(u, .5, 1)), pc = eo4(seg(u, 1, 1.6)), y1 = PY + 95, y2 = PY + 210;
+    txt(`${lineNo(A)} + ${lineNo(B)}`, CL, y1, 40, { w: 900, align: 'left' }); badge(CL + 20, y2, 28, C);
+    train(x0, x0 + A.value * k * pa, y1, 54, A.color, { car: 0 });
+    if (pb > 0) train(x0 + A.value * k, x0 + A.value * k + B.value * k * pb, y1, 54, B.color, { car: 0 });
+    if (pc > 0) train(x0, x0 + C.value * k * pc, y2, 54, C.color, { car: 0 });
+    txt(withUnit(A.value + B.value), x0 + (A.value + B.value) * k + 14, y1 - 50, 30, { w: 900, align: 'right', a: seg(u, 1, 1.2) });
+    if (u > 1.6) { const gx0 = x0 + (A.value + B.value) * k, gx1 = x0 + C.value * k; x.save(); x.strokeStyle = '#ffd400'; x.lineWidth = 4; x.setLineDash([6, 6]); x.beginPath(); x.moveTo(gx0, y1 + 30); x.lineTo(gx0, y2 - 30); x.stroke(); x.restore();
+      txt(f.gap, (gx0 + gx1) / 2 - 40, (y1 + y2) / 2 + 2, 30, { w: 900, col: '#ffd400', a: seg(u, 1.6, 1.8) }); } },
+  // 1위 뒤: 순환선 — 고리를 계속 도는 열차, 가운데 약 90분
+  circle(u, it, f) { const cx = CM, cy = PY + 152, r = 112, n = f.stations || 43;
+    x.save(); x.strokeStyle = it.color; x.lineWidth = 16; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2 * eo4(seg(u, 0, .7))); x.stroke(); x.restore();
+    for (let k = 0; k < n; k++) { if (k / n > seg(u, 0, .7)) break; const an = k / n * Math.PI * 2; x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + Math.cos(an) * r, cy + Math.sin(an) * r, 3.5, 0, 7); x.fill(); }
+    if (u > .7) { const an = (u - .7) * 2.4 - Math.PI / 2; x.save(); x.translate(cx + Math.cos(an) * r, cy + Math.sin(an) * r); x.rotate(an + Math.PI / 2); rr(-34, -15, 68, 30, 12, '#fff'); rr(-28, -9, 56, 18, 7, it.color); x.restore();
+      for (let k = 0; k < 3; k++) { const z = ((u * 1.2 + k / 3) % 1); txt('z', cx + Math.cos(an) * (r + 40) + z * 40, cy + Math.sin(an) * (r + 40) - z * 50, 22 + k * 8, { w: 900, col: '#fff', a: 1 - z }); } }
+    txt(f.sub, cx, cy - 26, 28, { w: 700, col: COL.sub, a: seg(u, .5, .7) }); txt(f.center, cx, cy + 18, 50, { w: 900, col: bright(it.color), a: seg(u, .5, .7) });
+    txt(f.side, CL, PY + 60, 30, { w: 800, align: 'left', col: COL.sub, a: seg(u, .7, .9) }); },
+  // 1위 뒤: 10명 중 3명
+  people(u, it, f) { const n = f.n || 10, k3 = f.k || 3, sp = (CR - CL) / n, y = PY + 200;
+    for (let k = 0; k < n; k++) { const X = CL + sp * (k + .5), on = k < k3 && u >= .3 + k * .25, s = on ? bump(u, .3 + k * .25, .25) : 1, col = on ? it.color : '#3a4350', a = seg(u, k * .04, k * .04 + .2);
+      x.save(); x.globalAlpha = a; x.translate(X, y); x.scale(s, s); x.fillStyle = col; x.beginPath(); x.arc(0, -48, 18, 0, 7); x.fill(); x.beginPath(); x.roundRect(-24, -24, 48, 64, [20, 20, 6, 6]); x.fill(); x.restore(); }
+    txt(f.label, CM, PY + 62, 60, { w: 900, col: bright(it.color), a: seg(u, 1, 1.2) }); },
+  // 끝: 노선 번호가 1~8 차례로
+  badges(u) { const L = IT.slice().sort((a, b) => lineNo(a) - lineNo(b)), sp = (CR - CL) / L.length;
+    L.forEach((it, k) => { const s = eob(seg(u, k * .08, k * .08 + .3)); if (s > 0) badge(CL + sp * (k + .5), PY + 150, 40, it, 1, s); }); },
+};
+function bolt(X, Y, s) { x.save(); x.translate(X, Y); x.scale(s, s); x.fillStyle = '#ffd400'; x.beginPath(); x.moveTo(6, -34); x.lineTo(-16, 4); x.lineTo(0, 4); x.lineTo(-6, 34); x.lineTo(16, -6); x.lineTo(0, -6); x.closePath(); x.fill(); x.restore(); }
+
+// 지금 보여 줄 자막 · 그래픽(같은 시각 규칙)
+function nowLine(t) { const cur = curRank(t);
+  if (t >= T_END) return { line: D.ending, fx: D.endFx, it: IT[0], t0: T_END, end: true };
+  if (t >= T_AFTER[0]) { let k = T_AFTER.length - 1; while (t < T_AFTER[k]) k--; const a = D.after[k]; return { line: a.text, fx: a.fx, it: IT[0], t0: T_AFTER[k] }; }
+  if (cur >= 0 && t >= REV[cur]) return { line: IT[cur].note, fx: IT[cur].fx, it: IT[cur], t0: REV[cur] };
+  return null; }
+
+function caption(t, L) { if (!L || !L.line) return; const [head, body] = String(L.line).split('\n'), u = t - L.t0;
+  const col = L.end ? '#ffd400' : L.it.color, hs = fit(head, 900, 56, 900), hw = tw(head, hs, 900), s = eob(seg(u, 0, .25));
+  x.save(); x.translate(540, CAP_Y); x.scale(s, s); rr(-hw / 2 - 26, -42, hw + 52, 84, 16, col); x.restore();
+  txt(head, 540, CAP_Y + 2, hs * s, { w: 900, col: inkOn(col.startsWith('#') ? col : '#ffd400') });
+  if (body) wrap(body, 38, 900, 700).slice(0, 2).forEach((l, k) => txt(l, 540, BODY_Y + 8 + k * 50, 38, { w: 700, col: COL.sub, a: seg(u, BEAT, BEAT + .15) })); }
+
+function render(t) {
+  t = clamp(t, 0, DUR - 1e-4);
+  x.fillStyle = COL.bg; x.fillRect(0, 0, W, H);
+  // 바탕: 아주 옅은 선로 무늬
+  x.save(); x.globalAlpha = .035; x.strokeStyle = '#fff'; x.lineWidth = 2; for (let k = -H; k < W; k += 46) { x.beginPath(); x.moveTo(k, H); x.lineTo(k + H * .6, 0); x.stroke(); } x.restore();
+  // 위: 노선 색 띠 + 제목
+  const lines = IT.slice().sort((a, b) => lineNo(a) - lineNo(b)), bw = 760 / lines.length;
+  lines.forEach((it, k) => rr(160 + k * bw, 252, bw - 6, 8, 4, it.color));
+  txt(D.title, 540, TITLE_Y, fit(D.title, 960, 72, 900), { w: 900 });
+  txt(D.subtitle, 540, SUB_Y, fit(D.subtitle, 960, 32, 700), { w: 700, col: COL.sub });
+  wrap(D.source, 21, 960, 400).slice(0, 2).forEach((l, k) => txt(l, 540, SRC_Y + k * 28, 21, { w: 400, col: COL.dim }));
+  // 0초: 질문 + 여러 색 열차가 지나감
+  if (t < T_BOARD + BEAT) { const a = 1 - seg(t, T_BOARD - .1, T_BOARD + .2);
+    x.save(); x.globalAlpha = a; lines.forEach((it, k) => { const y = 1060 + k * 46, sp = 1300 + k * 90, L = 360, xb = ((t * sp + k * 410) % (W + L + 200)) - 100; train(xb - L, xb, y, 30, it.color, { car: 120 }); }); x.restore();
+    wrap(D.question, 84, 940, 900).slice(0, 3).forEach((l, k, ls) => txt(l, 540, 760 + (k - (ls.length - 1) / 2) * 112, 84 * bump(t, 0, .1), { w: 900, a })); }
+  board(t, seg(t, T_BOARD - .2, T_BOARD));
+  // 가운데 그래픽 칸
+  const L = nowLine(t), pa = seg(t, REV[N - 1] - BEAT, REV[N - 1]);
+  if (pa > 0) { x.save(); x.globalAlpha = pa; rr(PX, PY, PW, PH, 28, COL.panel); x.restore();
+    if (L && L.fx && FX[L.fx.type]) { const u = t - L.t0; x.save(); x.beginPath(); x.roundRect(PX, PY, PW, PH, 28); x.clip(); x.globalAlpha = seg(u, 0, .12); FX[L.fx.type](u, L.it, L.fx); x.restore(); } }
+  caption(t, L);
+}
+
+// ───────── 재생기 ─────────
+const sc = document.getElementById('sc'), pp = document.getElementById('pp'), tt = document.getElementById('tt'), note = document.getElementById('note');
+let playing = false, wall = 0, from = 0;
+window.AUDIO = 'audio_v2.wav';   // 낭독(다은) + 배경음악 + 효과음(sound-kit 합성). 편집실 · html-render 가 같이 씀
+const au = RENDER ? null : new Audio(window.AUDIO);
+function draw(t) { render(t); sc.value = t; tt.textContent = t.toFixed(2); const r = curRank(t); note.textContent = `${r >= 0 ? (IT[r].rank ?? r + 1) + '위 · ' : ''}${N}개 항목 · 박 ${BEAT}s · 스페이스 = 재생/정지`; }
+function loop() { if (!playing) return; const t = from + (performance.now() - wall) / 1000; if (t >= DUR) { playing = false; pp.textContent = '▶ 재생'; if (au) au.pause(); draw(DUR - .001); return; } draw(t); requestAnimationFrame(loop); }
+function toggle() { if (playing) { playing = false; pp.textContent = '▶ 재생'; if (au) au.pause(); return; } from = +sc.value >= DUR - .05 ? 0 : +sc.value; if (au) { au.currentTime = from; au.play().catch(() => {}); } wall = performance.now(); playing = true; pp.textContent = '■ 정지'; loop(); }
+pp.onclick = toggle; sc.oninput = () => { playing = false; pp.textContent = '▶ 재생'; if (au) au.pause(); draw(+sc.value); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } });
+
+(async () => {
+  try { await loadScript(dataFile); } catch (e) { note.textContent = e.message; return; }
+  D = window.DATA; BEAT = 60 / (D.bpm || 120);
+  IT = D.items.slice().sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)); N = IT.length;
+  const allText = JSON.stringify(D) + '0123456789,.?…·만명z';
+  try { await Promise.race([Promise.all([400, 700, 800, 900].map(w => document.fonts.load(`${w} 40px "Noto Sans KR"`, allText))), new Promise(r => setTimeout(r, 5000))]); } catch (e) {}
+  const B = Object.assign({ question: 4, normal: 2, top3: 3, first: 4, end: 6 }, D.beats || {});
+  T_BOARD = B.question * BEAT; let tc = T_BOARD + BEAT; REV = new Array(N);
+  for (let i = N - 1; i >= 0; i--) { tc += (i === N - 1 && B.lead ? B.lead : i === 0 ? B.first : i < 3 ? B.top3 : B.normal) * BEAT; REV[i] = tc; }
+  let ta = REV[0] + (B.firstHold || B.end / 2) * BEAT; T_AFTER = (D.after || []).map(a => { const v = ta; ta += (a.beats || 6) * BEAT; return v; }); if (!T_AFTER.length) T_AFTER = [1e9];
+  T_END = ta; DUR = T_END + (B.endHold || B.end / 2) * BEAT;
+  if (D.times) { const X = D.times; T_BOARD = X.board; REV = IT.map((it, i) => X.rev[String(it.rank ?? i + 1)]); T_AFTER = X.after.length ? X.after.slice() : [1e9]; T_END = X.end; DUR = X.dur; }   // 낭독에 맞춘 시각
+  S0 = (N > 1 ? Math.max(...IT.slice(1).map(i => i.value)) : IT[0].value) / .9; S1 = Math.max(...IT.map(i => i.value)) / .9;
+  window.DURATION = DUR; window.REVEAL = IT.map((it, i) => ({ rank: it.rank ?? i + 1, t: REV[i] })); window.render = render; sc.max = DUR;
+  draw(+(Q.get('t') || 0)); window.READY = true;
+})();
+</script></body></html>

@@ -1,0 +1,9 @@
+[
+  {"t": 0.3,  "name": "whoosh",     "gain": 0.20},
+  {"t": 3.45, "name": "check",      "gain": 0.22},
+  {"t": 4.25, "name": "check",      "gain": 0.22},
+  {"t": 5.05, "name": "check",      "gain": 0.22},
+  {"t": 5.85, "name": "check",      "gain": 0.22},
+  {"t": 6.6,  "name": "sweep_down", "gain": 0.18},
+  {"t": 7.1,  "name": "ding",       "gain": 0.24}
+]

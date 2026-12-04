@@ -1,0 +1,32 @@
+const DATA = {
+  timing: { look: 0.6, perChar: 0.075, hold: 1.0 },
+  keyword: "카페인",
+  // stage 가 바뀌면 픽셀 전환. syn = 시냅스 무대의 단계
+  cuts: [
+    { stage: "A", kind: "question", mode: "dot", draw: "roomYawn", caption: "졸음, 카페인으로\n없앨 수 있을까?" },
+    { stage: "B", kind: "explain", mode: "3d", view: { scene: "head", cam: [0, 0.4, 12.5], cam2: [0.9, 0.9, 8.2], target: [0, 0.4, 0] }, caption: "먼저 졸음이 어디서\n오는지 볼게요" },
+    { stage: "C", kind: "explain", mode: "to-dot", view: { scene: "head", cam: [0.9, 0.9, 8.2], cam2: [0.42, 1.22, 1.35], target: [0.35, 1.2, 0.3] }, draw: "syn", syn: "spawn", note: SRC_SCI, caption: "오래 깨어 있으면\n아데노신이 쌓여요" },
+    { stage: "C", kind: "conclusion", mode: "dot", draw: "syn", syn: "seat", note: SRC_SCI, caption: "자리에 앉으면\n'피곤해' 신호!" },
+    { stage: "F", kind: "question", mode: "3d", view: { scene: "glasscan", cam: [0, 0.6, 9.5], cam2: [1.4, 1.0, 7.6], target: [0, 0.1, 0] }, caption: "그럼 카페인을 마시면\n어디로 갈까?" },
+    { stage: "G", kind: "explain", mode: "3d", view: { scene: "torso", cam: [1.4, 1.1, 11.5], cam2: [0.9, 1.0, 9.6], target: [0, 0.5, 0], flow: 1 },
+      labels: [{ at: [0, 2.05, 0.35], text: "입", dx: -260, dy: -60 }, { at: [0.25, 0.55, 0.2], text: "소화관", dx: -250, dy: 220 }, { at: [0.62, 0.4, 0.2], text: "혈관", dx: 220, dy: 260 }],
+      note: SRC_SCI, caption: "입과 소화관에서\n빠르게 피로 흡수되고" },
+    { stage: "G", kind: "explain", mode: "3d", view: { scene: "torso", cam: [0.9, 1.0, 9.6], cam2: [0.35, 2.35, 3.6], target: [0, 2.35, 0], flow: 1, gate: 1 },
+      labels: [{ at: [-0.72, 2.6, 0], text: "뇌의 관문(혈액뇌장벽)", dx: -40, dy: -220 }], note: SRC_SCI, caption: "피를 타고 가서\n뇌의 관문도 통과해요" },
+    { stage: "C", kind: "explain", mode: "to-dot", view: { scene: "torso", cam: [0.35, 2.35, 3.6], cam2: [0.1, 2.6, 0.9], target: [0, 2.6, 0], flow: 1, gate: 1 }, draw: "syn", syn: "cafIn", note: SRC_SCI, caption: "마시고 약 30분,\n카페인 도착" },
+    { stage: "C", kind: "explain", mode: "dot", draw: "syn", syn: "block", note: SRC_SCI, caption: "그리고 자리를\n먼저 막아 버려요" },
+    { stage: "C", kind: "conclusion", mode: "dot", draw: "syn", syn: "masked", note: SRC_SCI, caption: "피로는 그대로,\n신호만 가린 것!" },
+    { stage: "H", kind: "question", mode: "3d", view: { scene: "cups", cups: 1, cam: [0, 2.6, 8.6], cam2: [0, 2.0, 7.2], target: [0, -0.5, 0] }, caption: "가린 것뿐이라면\n얼마나 마셔도 될까?" },
+    { stage: "D", kind: "explain", mode: "dot", draw: "num", note: SRC_MFDS, caption: "식약처 기준, 성인 하루\n최대 400mg 이하" },
+    { stage: "H", kind: "explain", mode: "3d", view: { scene: "cups", cups: 4, cam: [0, 3.0, 9.6], cam2: [0, 2.4, 8.4], target: [0, -0.6, 0] }, note: SRC_MFDS, caption: "커피 4잔이면\n넘을 수 있어요" },
+    { stage: "G", kind: "explain", mode: "3d", view: { scene: "torso", cam: [1.2, 1.4, 9.0], cam2: [0.4, 1.2, 4.6], target: [-0.2, 1.1, 0], focus: "heart" },
+      labels: [{ at: [-0.22, 1.15, 0.3], text: "심장", dx: -220, dy: -200 }], note: SRC_MFDS, caption: "넘치면 심장이 빨리 뛰고\n두근거릴 수 있어요" },
+    { stage: "D", kind: "explain", mode: "to-dot", view: { scene: "torso", cam: [0.4, 1.2, 4.6], cam2: [0.2, 1.15, 2.2], target: [-0.2, 1.1, 0], focus: "heart" }, draw: "heart", note: SRC_MFDS, caption: "불안 · 신경과민이\n생길 수도 있어요" },
+    { stage: "A", kind: "conclusion", mode: "dot", draw: "roomCalm", caption: "그래서 양을 알고\n마시는 게 중요해요" },
+    { stage: "E", kind: "explain", mode: "3d", ad: true, view: { scene: "axon", cam: [0.2, 0.4, 8.5], cam2: [0.15, -0.3, 5.0], target: [0, -0.45, 0] },
+      labels: [{ at: [0, -0.98, 0.64], text: "고카페인 함유 · 355mL", dx: 60, dy: 190 }], caption: "AXON은 캔에\n«고카페인 함유» 표시" },
+    { stage: "E", kind: "conclusion", mode: "3d", ad: true, min: 3.6, noAuto: true, view: { scene: "cans", cam: [0, 0.6, 14.5], cam2: [0, 0.5, 13.2], target: [0, -0.5, 0] },
+      note: "‘AXON’은 교육용으로 만든 가상의 에너지 음료이며\n실제 회사 · 제품과 관계가 없습니다", caption: "알고 마시는 에너지,\nAXON" },
+  ],
+};
+

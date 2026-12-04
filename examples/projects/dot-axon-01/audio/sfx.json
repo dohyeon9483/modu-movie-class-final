@@ -1,0 +1,122 @@
+[
+ {
+  "t": 2.95,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 3.55,
+  "name": "rise",
+  "gain": 0.7
+ },
+ {
+  "t": 13.22,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 16.17,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 17.07,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 17.32,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 17.57,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 20.1,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 21.314,
+  "name": "ppyong",
+  "gain": 0.8
+ },
+ {
+  "t": 24.76,
+  "name": "ding",
+  "gain": 0.7
+ },
+ {
+  "t": 25.42,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 25.7,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 25.98,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 26.26,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 26.54,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 30.7,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 35.37,
+  "name": "ding",
+  "gain": 0.8
+ },
+ {
+  "t": 37.12,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 38.02,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 43.47,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 52.7,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 53.6,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 53.85,
+  "name": "tag",
+  "gain": 0.7
+ },
+ {
+  "t": 54.3,
+  "name": "ding",
+  "gain": 0.7
+ }
+]

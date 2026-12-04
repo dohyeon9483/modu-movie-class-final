@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arch-rebar-01 · 시안 v3 (멈춘 화면에만 효과)</title>
+<!--
+  render(t) 방식 시안 v3 — 물체에 붙는 그래픽은 멈춘 화면에만(retime.py 멈춤 구간). 앞 판: index_v2.html. 약속: window.render(t) · window.DURATION · window.READY · window.AUDIO
+  앞 판: index_v1.html (손으로 잡은 % 좌표 · 단순 도형)
+  - 밑바탕: clips/base_360_v3.mp4 (retime.py) · 낭독: voice/narr_Charon_o05.wav
+  - 자리: track.json (track.py 가 프레임마다 찾은 금 윤곽 · 철근 높이 · 쇠공 · 보 윗면/아랫면) → 효과가 영상 속 물체에 붙는다
+  - 참고한 저장소 효과: screen-effects 의 키워드 팝 자막(kw_pop) · 펀치인(punch_in) · 글리치(glitch) 의 움직임을
+    이 영상 색(빨강 하나)과 무대에 맞게 캔버스로 옮김(_shared/kit/core.js 의 back · ease 곡선 그대로)
+  - 사실 «압축에 강 · 인장에 약» 은 출처 대조 전. 화면에 숫자 없음.
+-->
+<style>
+  html, body { margin:0; background:#000; overflow:hidden; }
+  #stage { position:absolute; left:0; top:0; width:1080px; height:1920px; transform-origin:0 0; background:#111; overflow:hidden; }
+  #cam { position:absolute; inset:0; transform-origin:50% 45%; }
+  #cam video, #cam canvas, #top { position:absolute; left:0; top:0; width:1080px; height:1920px; }
+  #cam video { object-fit:cover; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="cam">
+    <video id="v" src="clips/base_360_v3.mp4" muted playsinline preload="auto"></video>
+    <canvas id="c" width="1080" height="1920"></canvas>
+  </div>
+  <canvas id="top" width="1080" height="1920"></canvas>
+</div>
+<script>
+(() => {
+const W = 1080, H = 1920, FPS = 24;
+window.WIDTH = W; window.HEIGHT = H; window.DURATION = 15;
+window.AUDIO = "voice/narr_Charon_o05.wav";
+window.READY = false;
+
+function fit() { const s = Math.min(innerWidth / W, innerHeight / H), st = document.getElementById("stage");
+  st.style.transform = `scale(${s})`; st.style.left = (innerWidth - W * s) / 2 + "px"; st.style.top = (innerHeight - H * s) / 2 + "px"; }
+addEventListener("resize", fit); fit();
+
+// ---------- 곡선(_shared/kit/core.js 와 같은 모양) ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const io = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const show = (t, a, b, fin = .25, fout = .25) => Math.min(ease(lin(t, a, a + fin)), b == null ? 1 : 1 - lin(t, b - fout, b));
+const rnd = (i, k) => { const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
+const mix = (a, b, p) => a + (b - a) * p;
+
+// ---------- 추적 자료 ----------
+let TR = null;
+const fr = t => Math.round(t * FPS);
+function near(kind, t, win = 3) { const d = TR && TR[kind]; if (!d) return null; const i = fr(t);
+  for (let k = 0; k <= win; k++) { if (d[i - k] !== undefined) return d[i - k]; if (d[i + k] !== undefined) return d[i + k]; } return null; }
+function ball(t) { if (!((t >= 1.4 && t < 9.0) || t >= 11.9)) return null; const b = near("ball", t); return b ? { x: b[0], y: b[1], r: b[2] } : null; }
+// 보 윗면 · 아랫면: 왼 · 가운데 · 오른 세 점(x 는 화면 비율)
+function beam(t) { const b = near("beam", t); if (!b) return null; const xs = t < 7 ? [.22, .5, .78] : [.25, .5, .75];
+  return { top: [[xs[0] * W, b.l[0]], [xs[1] * W, b.m[0]], [xs[2] * W, b.r[0]]], bot: [[xs[0] * W, b.l[1]], [xs[1] * W, b.m[1]], [xs[2] * W, b.r[1]]] }; }
+// 세 점을 지나는 포물선을 화면 양끝까지 늘린 점들
+function curve(p3, x0 = 0, x1 = W, n = 24) {
+  const [[a, ya], [b, yb], [c, yc]] = p3;
+  const L = x => ya * (x - b) * (x - c) / ((a - b) * (a - c)) + yb * (x - a) * (x - c) / ((b - a) * (b - c)) + yc * (x - a) * (x - b) / ((c - a) * (c - b));
+  return Array.from({ length: n + 1 }, (_, i) => { const x = mix(x0, x1, i / n); return { x, y: L(x) }; });
+}
+// 꺾은선(V): 세 점을 잇고 양끝은 같은 기울기로 늘림 — 영상 속 보는 가운데가 꺾여 휨
+function vline(p3, x0 = 0, x1 = W) { const [[a, ya], [b, yb], [c, yc]] = p3; const s1 = (yb - ya) / (b - a), s2 = (yc - yb) / (c - b);
+  return [{ x: x0, y: ya + s1 * (x0 - a) }, { x: a, y: ya }, { x: b, y: yb }, { x: c, y: yc }, { x: x1, y: yc + s2 * (x1 - c) }]; }
+// 철근(C): 찾은 프레임은 그대로, 뒤로 빠지며 못 찾는 프레임은 쇠공 크기 비율로 이어 감
+function rebar(t) {
+  const r = near("rebar", t, 3); if (r) return { y: r.y, x: r.x, top: r.top };
+  const b = ball(t); if (!b || t < 12.3) return null;
+  let li = fr(t); while (li > 0 && !(TR.rebar[li] && TR.ball[li])) li--;      // 마지막으로 철근 · 공을 둘 다 찾은 프레임
+  if (!li) return null; const R0 = TR.rebar[li], B0 = TR.ball[li], k = b.r / B0[2];
+  return { y: R0.y.map(y => b.y + (y - B0[1]) * k), x: [Math.max(6, b.x - 4.6 * b.r), Math.min(1071, b.x + 4.6 * b.r)] };
+}
+
+// ---------- 그리기 도구 ----------
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+const tv = document.getElementById("top"), q = tv.getContext("2d");
+const RED = "#ff2b2b", RED_RGB = "255,43,43";
+const FONT = (s, w = 900) => `${w} ${s}px Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif`;
+
+function path(ctx, pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); }
+// 네온 선: 넓은 번짐 → 빨간 몸통 → 흰 심
+function neon(ctx, pts, w = 10, a = 1, col = RED_RGB) {
+  if (a <= 0 || pts.length < 2) return;
+  ctx.save(); ctx.lineJoin = ctx.lineCap = "round"; ctx.globalCompositeOperation = "lighter";
+  path(ctx, pts); ctx.strokeStyle = `rgba(${col},${.35 * a})`; ctx.lineWidth = w * 3.2; ctx.shadowColor = `rgba(${col},${a})`; ctx.shadowBlur = 40; ctx.stroke();
+  ctx.shadowBlur = 14; path(ctx, pts); ctx.strokeStyle = `rgba(${col},${.95 * a})`; ctx.lineWidth = w; ctx.stroke();
+  ctx.shadowBlur = 0; path(ctx, pts); ctx.strokeStyle = `rgba(255,240,235,${.9 * a})`; ctx.lineWidth = Math.max(1.5, w * .32); ctx.stroke();
+  ctx.restore();
+}
+function partial(pts, p) {
+  if (p >= 1) return pts; let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); seg.push(d); L += d; }
+  let left = L * clamp(p); const out = [pts[0]];
+  for (let i = 1; i < pts.length && left > 0; i++) { const f = Math.min(1, left / seg[i-1]); out.push({ x: mix(pts[i-1].x, pts[i].x, f), y: mix(pts[i-1].y, pts[i].y, f) }); left -= seg[i-1]; }
+  return out;
+}
+function along(pts, s) {
+  let L = 0; const seg = []; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i-1].x, pts[i].y - pts[i-1].y); seg.push(d); L += d; }
+  let left = L * clamp(s); for (let i = 1; i < pts.length; i++) { if (left <= seg[i-1]) { const f = left / seg[i-1]; return { x: mix(pts[i-1].x, pts[i].x, f), y: mix(pts[i-1].y, pts[i].y, f), a: Math.atan2(pts[i].y - pts[i-1].y, pts[i].x - pts[i-1].x) }; } left -= seg[i-1]; }
+  const n = pts.length - 1; return { x: pts[n].x, y: pts[n].y, a: 0 };
+}
+// 갈매기(›) 무늬가 선을 따라 흐름. out=true: 가운데→바깥(인장), false: 바깥→가운데(압축)
+function chevrons(ctx, pts, t, out, col, a, size = 26, n = 7, off = 0) {
+  if (a <= 0) return;
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 9; ctx.lineCap = ctx.lineJoin = "round"; ctx.shadowColor = col; ctx.shadowBlur = 18;
+  for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
+    const s = (i / n + t * .45) % 1, d = out ? s : 1 - s;           // 가운데에서의 거리 0~1
+    const pp = along(pts, .5 + side * d * .46), fade = Math.sin(Math.PI * s); if (fade < .05) continue;
+    const ang = pp.a + ((out ? side > 0 : side < 0) ? 0 : Math.PI);
+    ctx.globalAlpha = a * fade; ctx.save(); ctx.translate(pp.x, pp.y + off); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(-size * .5, -size * .6); ctx.lineTo(size * .3, 0); ctx.lineTo(-size * .5, size * .6); ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
+// 지시선 라벨(점 → 꺾인 선 → 태그). dark: 흰 태그 + 검은 글자
+function callout(ctx, px, py, tx, ty, text, a = 1, dark = false) {
+  if (a <= 0) return;
+  const p = ease(a), col = dark ? "#fff" : RED;
+  ctx.save(); ctx.globalAlpha = clamp(a * 1.5);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, 9, 0, 7); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.save(); ctx.globalAlpha *= .6; ctx.beginPath(); ctx.arc(px, py, 17 + 18 * (1 - p), 0, 7); ctx.stroke(); ctx.restore();
+  const mx = px + (tx - px) * .45;
+  ctx.lineWidth = 4; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8;
+  ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(mix(px, mx, clamp(p * 2)), mix(py, ty, clamp(p * 2))); if (p > .5) ctx.lineTo(mix(mx, tx, (p - .5) * 2), ty); ctx.stroke();
+  if (p > .6) {
+    const k = back(lin(a, .6, 1)); ctx.font = FONT(50); const w = ctx.measureText(text).width + 52, h = 82, right = tx < W / 2;   // 화면 안쪽으로 펼침
+    ctx.save(); ctx.translate(tx, ty); ctx.scale(k, k); const left = right ? 0 : -w;
+    ctx.fillStyle = col; ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 20; ctx.fillRect(left, -h / 2, w, h); ctx.shadowBlur = 0;
+    ctx.fillStyle = dark ? "#111" : "#fff"; ctx.textBaseline = "middle"; ctx.fillText(text, left + 26, 3);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+// 충격파: 원근을 맞춘 납작한 고리 + 번쩍
+function shock(ctx, x, y, u, r0 = 120, r1 = 520) {
+  if (u < 0 || u > 1) return;
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 3; i++) { const p = clamp(u * 1.35 - i * .16); if (p <= 0 || p >= 1) continue; const r = mix(r0, r1, ease(p));
+    ctx.globalAlpha = (1 - p) * .95; ctx.strokeStyle = RED; ctx.shadowColor = RED; ctx.shadowBlur = 30; ctx.lineWidth = 22 * (1 - p) + 3;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * .16, 0, 0, Math.PI * 2); ctx.stroke(); }
+  const f = 1 - lin(u, 0, .25); if (f > 0) { const gr = ctx.createRadialGradient(x, y, 0, x, y, 260); gr.addColorStop(0, `rgba(255,255,255,${.85 * f})`); gr.addColorStop(.3, `rgba(${RED_RGB},${.5 * f})`); gr.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.globalAlpha = 1; ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(x, y, 260, 120, 0, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+// 불꽃 · 파편 입자(같은 t 면 같은 자리)
+function sparks(ctx, x, y, u, n = 26, spread = 520, seed = 1) {
+  if (u < 0 || u > 1) return;
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  for (let i = 0; i < n; i++) {
+    const a = mix(-Math.PI * .95, -Math.PI * .05, rnd(i, seed)), sp = spread * (.35 + .65 * rnd(seed, i)), life = .55 + .45 * rnd(i + 7, seed);
+    const p = clamp(u / life); if (p >= 1) continue;
+    const px = x + Math.cos(a) * sp * ease(p), py = y + Math.sin(a) * sp * .45 * ease(p) + 260 * p * p, tail = 26 * (1 - p);
+    ctx.strokeStyle = i % 3 ? `rgba(${RED_RGB},${1 - p})` : `rgba(255,245,235,${1 - p})`; ctx.lineWidth = i % 3 ? 5 : 3.5; ctx.shadowColor = RED; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px - Math.cos(a) * tail, py - Math.sin(a) * tail * .45 - 10 * p); ctx.stroke();
+  }
+  ctx.restore();
+}
+// 큰 낱말: 아주 굵은 글자(글자 사이 넓게) + 뒤 얇은 테두리 글자
+function bigWord(ctx, lines, cy, size, u, out = 1, cols) {
+  if (u <= 0 || out <= 0) return;
+  ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach((t, i) => {
+    const uu = u - i * .12; if (uu <= 0) return; const s = back(lin(uu, 0, .3));
+    const sp = t.split("").join(" "), y = cy + i * size * 1.12;
+    ctx.save(); ctx.globalAlpha = clamp(uu * 5) * out; ctx.translate(W / 2, y); ctx.scale(1.4 - .4 * s, 1.4 - .4 * s);
+    ctx.font = FONT(size * 1.42); ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.strokeText(sp, 0, size * .2);
+    ctx.font = FONT(size); ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8; ctx.fillStyle = (cols && cols[i]) || "#fff"; ctx.fillText(sp, 0, 0);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+// 금 윤곽(추적한 다각형) 네온
+function crackGlow(ctx, polys, a) {
+  if (!polys || a <= 0) return;
+  ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineJoin = "round";
+  const draw = () => { ctx.beginPath(); polys.forEach(pl => { pl.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }); };
+  draw(); ctx.strokeStyle = `rgba(${RED_RGB},${.45 * a})`; ctx.lineWidth = 22; ctx.shadowColor = RED; ctx.shadowBlur = 46; ctx.stroke();
+  draw(); ctx.fillStyle = `rgba(${RED_RGB},${a})`; ctx.shadowBlur = 18; ctx.fill(); ctx.strokeStyle = `rgba(${RED_RGB},${a})`; ctx.lineWidth = 6; ctx.stroke();
+  draw(); ctx.shadowBlur = 0; ctx.strokeStyle = `rgba(255,236,226,${.85 * a})`; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- 낭독(Charon +0.5초) → 키워드 팝 자막(kw_pop) ----------
+const NARR = [
+  { s: 0.50, e: 2.34, chunks: [["위에서", "*눌렀는데,*"], ["금은", "*아래에서*", "갑니다."]] },
+  { s: 2.72, e: 5.53, chunks: [["보가", "*휘면*"], ["윗면은", "*눌리고,*"], ["아랫면은", "*당겨지거든요.*"]] },
+  { s: 5.84, e: 8.82, chunks: [["콘크리트는", "누르는", "힘엔", "*강한데,*"], ["당기는", "힘엔", "*약합니다.*"]] },
+  { s: 9.05, e: 11.29, chunks: [["그래서", "당겨지는", "*아래쪽에*"], ["*철근을*", "넣는", "겁니다."]] },
+  { s: 11.57, e: 12.83, chunks: [["누르는", "건", "*콘크리트가,*"]] },
+  { s: 13.10, e: 13.88, chunks: [["당기는", "건", "*철근이.*"]] }
+];
+const CHUNKS = [];
+NARR.forEach(n => { const all = n.chunks.flat(), syl = w => (w.match(/[가-힣]/g) || []).length || 1, tot = all.reduce((a, w) => a + syl(w), 0);
+  let acc = n.s; n.chunks.forEach(c => { const words = c.map(w => { const d = (n.e - n.s) * syl(w) / tot, o = { w: w.replace(/\*/g, ""), key: w.includes("*"), s: acc }; acc += d; return o; }); CHUNKS.push({ s: words[0].s, e: acc + .12, words }); }); });
+function caption(ctx, t) {
+  const c = CHUNKS.find(x => t >= x.s && t < x.e); if (!c) return;
+  const Y = H * .735, NS = 60, KS = 98; ctx.save(); ctx.textBaseline = "alphabetic";
+  const parts = c.words.map(w => { ctx.font = FONT(w.key ? KS : NS); return { ...w, wd: ctx.measureText(w.w).width }; });
+  const gap = 22, total = parts.reduce((a, p) => a + p.wd, 0) + gap * (parts.length - 1); let x = (W - total) / 2;
+  parts.forEach(p => {
+    const on = t >= p.s - .02, k = p.key ? back(lin(t, p.s, p.s + .3)) : 1, sc = p.key ? (.4 + .6 * k) : 1;
+    const glitchOn = p.w.startsWith("약합니다") && ((t > 8.4 && t < 8.6) || (t > 8.7 && t < 8.8));
+    if (on) {
+      ctx.save(); ctx.translate(x + p.wd / 2, Y); ctx.scale(sc, sc); ctx.font = FONT(p.key ? KS : NS); ctx.textAlign = "center";
+      ctx.lineJoin = "round"; ctx.lineWidth = p.key ? 16 : 12; ctx.strokeStyle = "#0b0b0b"; ctx.strokeText(p.w, 0, 0);
+      if (glitchOn) {   // kit glitch: 빨강 · 하늘 어긋남
+        const kk = Math.floor(t * 30); ctx.globalCompositeOperation = "lighter";
+        ctx.fillStyle = "rgba(255,0,60,.9)"; ctx.fillText(p.w, (rnd(1, kk) - .5) * 44, (rnd(5, kk) - .5) * 10);
+        ctx.fillStyle = "rgba(0,220,255,.9)"; ctx.fillText(p.w, (rnd(2, kk) - .5) * 44, 0); ctx.globalCompositeOperation = "source-over";
+      }
+      ctx.fillStyle = p.key ? RED : "#fff"; ctx.fillText(p.w, 0, 0); ctx.restore();
+    }
+    x += p.wd + gap;
+  });
+  ctx.restore();
+}
+
+// ---------- 장면별 효과 (v3: 물체에 붙는 그래픽은 «멈춘 화면»에만) ----------
+// 멈춤 구간(timeline.json): 3.79–5.46 휜 보 · 8.12–9.04 금 · 10.04–11.33 철근 · 12.58–14.04 콘크리트/철근
+const HOLD = { bend: [3.79, 5.46], crack: [8.12, 9.04], rebar: [10.04, 11.33], final: [12.58, 14.04] };
+function drawCode(t) {
+  g.clearRect(0, 0, W, H); q.clearRect(0, 0, W, H);
+
+  // 1.46 착지(카메라 멈춰 있음) — 충격파 · 파편 · «누 름»
+  const bA = ball(1.5);
+  if (bA && t > 1.4 && t < 2.6) { const cy = bA.y + bA.r * .96; shock(g, bA.x, cy, lin(t, 1.46, 2.25), bA.r * .9, 560); sparks(g, bA.x, cy, lin(t, 1.46, 2.3), 30, 560, 3); }
+  bigWord(q, ["누름"], H * .17, 200, lin(t, 1.48, 2.1), 1 - lin(t, 2.45, 2.7));
+
+  // 3.0–3.8 보가 휘는 동안: 화면 고정 큰 낱말만
+  bigWord(q, ["휨"], H * .16, 250, lin(t, 3.05, 3.6), 1 - lin(t, 3.9, 4.15));
+
+  // [멈춤 3.79–5.46] 휜 보 — 윗면 흰 › ‹ 가운데로(압축), 아랫면 빨간 ‹ › 바깥으로(인장)
+  if (t > HOLD.bend[0] && t < HOLD.bend[1]) {
+    const bm = beam(4.6);   // 멈춘 화면 한 장의 자리 → 떨림 없음
+    if (bm) {
+      const top = vline(bm.top, W * .04, W * .96), bot = vline(bm.bot, W * .04, W * .96);
+      const aT = show(t, 3.85, 5.46, .3, .3), aB = show(t, 4.35, 5.46, .3, .3), bb = ball(4.6);
+      g.save(); if (bb) { g.beginPath(); g.rect(0, 0, W, H); g.arc(bb.x, bb.y, bb.r * 1.03, 0, Math.PI * 2, true); g.clip("evenodd"); }
+      neon(g, partial(top, ease(lin(t, 3.85, 4.2))), 7, aT * .9, "255,255,255"); chevrons(g, top, t, false, "#ffffff", aT, 28, 6, -34); g.restore();
+      neon(g, partial(bot, ease(lin(t, 4.35, 4.7))), 9, aB); chevrons(g, bot, t, true, RED, aB, 30, 6, 38);
+      const pT = along(top, .2), pB = along(bot, .8);
+      callout(q, pT.x, pT.y - 10, pT.x + 70, pT.y - 190, "압축 · 눌림", lin(t, 3.9, 4.35) * (1 - lin(t, 5.2, 5.46)), true);
+      callout(q, pB.x, pB.y + 10, pB.x - 70, pB.y + 170, "인장 · 당겨짐", lin(t, 4.4, 4.85) * (1 - lin(t, 5.2, 5.46)));
+    }
+  }
+
+  // 6.92–8.12 금이 생기는 동안: 영상 그대로(효과 없음)
+  // [멈춤 8.12–9.04] 금 마지막 화면 — 금 윤곽이 아래(시작점)에서 위로 빛나며 그어지고, 맥박 · 불꽃 · 라벨
+  if (t > HOLD.crack[0] - .02 && t < HOLD.crack[1] + .05) {
+    const polys = near("crack", 8.5, 2);
+    if (polys && polys.length) {
+      const pts = polys.flat(), hi = pts.reduce((m, p) => p[1] < m[1] ? p : m), low = pts.reduce((m, p) => p[1] > m[1] ? p : m);
+      const origin = pts.reduce((m, p) => Math.abs(p[0] - W * .5) + Math.abs(p[1] - H * .43) < Math.abs(m[0] - W * .5) + Math.abs(m[1] - H * .43) ? p : m);  // 보 아래 모서리 근처(금이 시작된 곳)
+      const reach = ease(lin(t, 8.14, 8.6)) * 900, puls = .75 + .25 * Math.sin((t - 8.1) * 14);
+      const a = show(t, 8.12, 9.08, .05, .12) * puls;
+      g.save(); g.beginPath(); g.arc(origin[0], origin[1], Math.max(1, reach), 0, Math.PI * 2); g.clip();   // 시작점에서 퍼지며 드러남
+      crackGlow(g, polys, a); g.restore();
+      const front = Math.max(0, reach - 30);   // 퍼지는 앞머리의 반짝임
+      if (reach < 880) { g.save(); g.globalCompositeOperation = "lighter"; g.beginPath(); g.arc(origin[0], origin[1], reach, 0, 7); g.clip(); g.beginPath(); g.rect(0, 0, W, H); g.arc(origin[0], origin[1], front, 0, 7, true); g.clip("evenodd"); crackGlow(g, polys, 1); g.restore(); }
+      sparks(g, origin[0], origin[1], lin(t, 8.14, 8.75), 22, 300, 21);
+      sparks(g, hi[0], hi[1], lin(t, 8.45, 9.0), 10, 200, 22);
+      callout(q, origin[0] + 6, origin[1], W * .72, origin[1] + 330, "인장 균열", lin(t, 8.35, 8.75) * (1 - lin(t, 8.92, 9.04)));
+    }
+    const v = lin(t, 8.3, 8.9); if (v > 0) { const gr = q.createRadialGradient(W / 2, H * .42, 300, W / 2, H * .42, 1250); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${.55 * v})`); q.fillStyle = gr; q.fillRect(0, 0, W, H); }
+  }
+
+  // 8.95–9.4 B→C 이음: 설계도 스캔(흰 선 + 빨간 격자 꼬리)
+  if (t > 8.85 && t < 9.5) {
+    const p = io(lin(t, 8.95, 9.4)), y = H * p, a = 1 - lin(t, 9.3, 9.5);
+    q.save(); q.globalAlpha = a;
+    q.fillStyle = `rgba(250,250,250,${.92 * (1 - p) * lin(t, 8.85, 8.95)})`; q.fillRect(0, y, W, H - y);
+    const tr = q.createLinearGradient(0, y - 360, 0, y); tr.addColorStop(0, "rgba(255,43,43,0)"); tr.addColorStop(1, "rgba(255,43,43,.35)"); q.fillStyle = tr; q.fillRect(0, y - 360, W, 360);
+    q.strokeStyle = "rgba(255,255,255,.35)"; q.lineWidth = 2; for (let gy = y - 360; gy < y; gy += 40) { q.beginPath(); q.moveTo(0, gy); q.lineTo(W, gy); q.stroke(); }
+    for (let gx = 0; gx <= W; gx += 60) { q.beginPath(); q.moveTo(gx, y - 360); q.lineTo(gx, y); q.stroke(); }
+    q.fillStyle = "#fff"; q.shadowColor = RED; q.shadowBlur = 50; q.fillRect(0, y - 6, W, 12);
+    q.restore();
+  }
+
+  // [멈춤 10.04–11.33] 철근 — 철근 두 줄이 가운데에서 양 끝으로 그어지고, 빛 알갱이가 흐름 + 라벨 · «철 근»
+  if (t > HOLD.rebar[0] && t < HOLD.rebar[1] + .02) {
+    const r = rebar(10.6), a = show(t, 10.05, 11.33, .15, .2);
+    if (r) { const p = ease(lin(t, 10.05, 10.45));
+      r.y.forEach(y => { neon(g, [{ x: W / 2, y }, { x: mix(W / 2, r.x[0], p), y }], 9, a); neon(g, [{ x: W / 2, y }, { x: mix(W / 2, r.x[1], p), y }], 9, a); });
+      g.save(); g.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 8; i++) { const s = ((t - 10.05) * .8 + i / 8) % 1, y = r.y[i % 2], x = i < 4 ? mix(W / 2, r.x[0], s) : mix(W / 2, r.x[1], s);
+        if (Math.abs(x - W / 2) > Math.abs(mix(W / 2, r.x[1], p) - W / 2)) continue;
+        const gr = g.createRadialGradient(x, y, 0, x, y, 34); gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(.4, `rgba(${RED_RGB},${.8 * a})`); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - 34, y - 34, 68, 68); }
+      g.restore();
+      callout(q, W * .3, r.y[1] + 6, W * .12, r.y[1] + 130, "철근 · 보의 아래쪽", lin(t, 10.35, 10.8) * (1 - lin(t, 11.15, 11.33)));
+    }
+  }
+  bigWord(q, ["철근"], H * .16, 220, lin(t, 10.35, 10.9), 1 - lin(t, 11.1, 11.33));
+
+  // 12.03 두 번째 착지(카메라 멈춰 있음) — 충격파
+  const bC = ball(12.1);
+  if (bC && t > 11.95 && t < 12.7) shock(g, bC.x, bC.y + bC.r * .96, lin(t, 12.03, 12.6), bC.r * .8, 430);
+
+  // [멈춤 12.58–14.04] 콘크리트(누름 · 흰 면) → 철근(당김 · 빨간 네온). 멈춘 화면 한 장의 자리
+  if (t > HOLD.final[0] && t < HOLD.final[1] + .02) {
+    const r = rebar(13.3);
+    if (r) {
+      const topY = r.top, x0 = r.x[0], x1 = r.x[1], hgt = Math.max(10, r.y[0] - topY - 8);
+      const aC = show(t, 12.6, 14.04, .25, .2);
+      g.save(); g.globalAlpha = aC; const wipe = ease(lin(t, 12.6, 12.95));
+      g.beginPath(); g.rect(x0, topY, (x1 - x0) * wipe, hgt); g.clip();
+      const gr = g.createLinearGradient(0, topY, 0, r.y[0]); gr.addColorStop(0, "rgba(255,255,255,.72)"); gr.addColorStop(1, "rgba(255,255,255,.2)");
+      g.fillStyle = gr; g.fillRect(x0, topY, x1 - x0, hgt);
+      g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = 4; g.shadowColor = "#fff"; g.shadowBlur = 16; g.strokeRect(x0 + 2, topY + 2, x1 - x0 - 4, hgt - 4);
+      for (let i = 0; i < 6; i++) { const p = ((t - 12.6) * 1.2 + i / 6) % 1, xx = mix(x0 + 40, x1 - 40, (i + .5) / 6), yy = topY + 10 + p * Math.max(0, hgt - 34); g.globalAlpha = aC * Math.sin(Math.PI * p);
+        g.beginPath(); g.moveTo(xx - 16, yy); g.lineTo(xx, yy + 16); g.lineTo(xx + 16, yy); g.stroke(); }
+      g.restore();
+      callout(q, x0 + (x1 - x0) * .2, topY + hgt / 2, W * .1, topY - 230, "누름 → 콘크리트", lin(t, 12.65, 13.05) * (1 - lin(t, 13.85, 14.04)), true);
+      const aR = show(t, 13.08, 14.04, .2, .2), pR = ease(lin(t, 13.08, 13.4));
+      r.y.forEach(y => { neon(g, [{ x: W / 2, y }, { x: mix(W / 2, x0, pR), y }], 9, aR); neon(g, [{ x: W / 2, y }, { x: mix(W / 2, x1, pR), y }], 9, aR); });
+      chevrons(g, [{ x: x0, y: r.y[1] }, { x: x1, y: r.y[1] }], t, true, RED, aR, 28, 5, 44);
+      callout(q, x0 + (x1 - x0) * .78, r.y[1] + 6, W * .9, r.y[1] + 120, "당김 → 철근", lin(t, 13.12, 13.5) * (1 - lin(t, 13.85, 14.04)));
+    }
+  }
+  // 14.04–15 끝까지 뒤로 빠지며 아웃트로(화면 고정 글자만)
+  bigWord(q, ["철근", "콘크리트"], H * .16, 180, lin(t, 14.1, 14.6), 1, [RED, "#fff"]);
+
+  caption(q, t);
+}
+
+// ---------- 영상 맞추기 + render(t) ----------
+const vid = document.getElementById("v"), camEl = document.getElementById("cam");
+let lastCall = 0, lastT = -1, pauseTimer = null;
+function syncVideo(t) {
+  const now = performance.now(), continuous = lastT >= 0 && t > lastT && t - lastT < .25 && now - lastCall < 200;
+  lastCall = now; lastT = t;
+  if (continuous) { if (vid.paused) vid.play().catch(() => {}); if (Math.abs(vid.currentTime - t) > .15) vid.currentTime = t; clearTimeout(pauseTimer); pauseTimer = setTimeout(() => vid.pause(), 250); }
+  else { vid.pause(); if (Math.abs(vid.currentTime - t) > .01) vid.currentTime = t; }
+}
+function render(t) {
+  t = clamp(t, 0, window.DURATION - 1e-3);
+  syncVideo(t);
+  // 펀치인(kit punch_in) + 흔들림 — 영상과 코드 층을 같이 움직여 맞춤이 깨지지 않게
+  const z = 1 + (t > 1.46 && t < 1.86 ? .07 * (1 - ease(lin(t, 1.46, 1.86))) : 0) + (t > 12.03 && t < 12.38 ? .035 * (1 - ease(lin(t, 12.03, 12.38))) : 0);
+  const sh = t > 1.46 && t < 1.76 ? (1 - lin(t, 1.46, 1.76)) * 14 : (t > 12.03 && t < 12.23 ? (1 - lin(t, 12.03, 12.23)) * 7 : 0);
+  camEl.style.transform = `translate(${Math.sin(t * 90) * sh}px, ${Math.cos(t * 70) * sh}px) scale(${z})`;
+  drawCode(t);
+}
+window.render = render;
+
+fetch("track.json").then(r => r.json()).then(d => {
+  TR = { ball: {}, beam: {}, rebar: {}, crack: {} };
+  for (const k of ["ball", "beam", "rebar", "crack"]) for (const [i, v] of Object.entries(d[k])) TR[k][+i] = v;
+  const go = () => { render(0); window.READY = true; };
+  if (vid.readyState >= 2) go(); else vid.addEventListener("loadeddata", go, { once: true });
+});
+
+const inStudio = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
+if (!inStudio) {
+  const au = new Audio(window.AUDIO); let t0 = null;
+  addEventListener("click", () => { t0 = performance.now(); au.currentTime = 0; au.play(); vid.currentTime = 0; vid.play(); loop(); });
+  function loop() { render(((performance.now() - t0) / 1000) % window.DURATION); requestAnimationFrame(loop); }
+}
+})();
+</script>
+</body>
+</html>

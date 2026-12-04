@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AXON 도트 과학 — 카페인은 어떻게 피곤함을 가릴까 (시안 v3)</title>
+<!--
+  format-dot-science 틀(1080×1920) 기반 시안 v3.
+  v3 에서 올린 것: 도트 글꼴(갈무리 2.40.3 · SIL OFL, CDN) · 디더링 배경 · 외곽선 있는 도트 그림 · 3D 빛 세 단계 + 외곽선 + 작게 그려 크게(×3) ·
+                  픽셀 자막 상자 · 장 표시 + 진행 막대 · 컷 사이 픽셀 전환 · «!» 흔들림 · 효과음 시각표(window.SFX) · window.AUDIO
+  약속: window.render(t) · DURATION · READY · CUTS · SFX · AUDIO
+  자막 · 화면 글자는 facts.md «확인됨» 표현만.
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d14; overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; image-rendering: pixelated; }
+  #ui { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 12px; align-items: center;
+    padding: 10px 16px; background: rgba(0, 0, 0, .7); color: #fff; font: 14px sans-serif; }
+  #ui input { flex: 1; }
+  #ui button { font: inherit; padding: 4px 14px; }
+</style>
+</head>
+<body>
+<canvas id="view" width="1080" height="1920"></canvas>
+<div id="ui"><button id="play">재생</button><input id="bar" type="range" min="0" step="0.01" value="0"><span id="tc">0.0s</span></div>
+
+<script type="module">
+window.AUDIO = "audio.wav";
+// ======================================================================
+// DATA — 문장은 facts.md «확인됨» 표현만
+//   cut.sfx = [[컷 안 시각(초), 소리 이름, 크기]] — 이름 끝이 8 이면 make_sound.py 가 합성하는 8비트 소리, 아니면 sound-kit 사전
+// ======================================================================
+const SRC_SCI = "참고: NIH IRP(2016) · Reichert 외(2022)";
+const SRC_MFDS = "출처: 식품의약품안전처";
+const heartbeats = (dur) => { const a = []; for (let n = 0; ; n++) { const l = (Math.PI / 2 + Math.PI * 2 * n) / 11; if (l > dur - 0.2) break; a.push([l, "heart8", 0.9]); } return a; };
+const DATA = {
+  timing: { look: 0.6, perChar: 0.075, hold: 1.0, noCaption: 2.0 },
+  dot: { w: 180, h: 320 },
+  keyword: "카페인",
+  colors: { text: "#ffffff", key: "#ffd84a", outline: "#05060c", line: "#e9f0ff", glass: "#9fd6ff",
+            ade: "#b07cff", ade2: "#7a4fd0", caf: "#d8964f", caf2: "#94592a", nt: "#6ee7ff", blood: "#e0414f", pink: "#ef9cc2" },
+  three: { pixel: 3 },
+  beats: [
+    { chip: "① 피곤함의 정체", cuts: [
+      { kind: "hook", mode: "dot", draw: "yawn", caption: "", sfx: [[0.25, "yawn8", 1], [1.0, "blip8", .6], [1.33, "blip8", .6]] },
+      { kind: "question", mode: "3d", view: { scene: "head", cam: [0, 0.6, 13.5], cam2: [1.6, 0.9, 11.5], target: [0, -0.4, 0], glass: 0, glass2: 1 },
+        caption: "카페인을 마시면\n왜 덜 피곤할까요?", sfx: [[0.5, "rise", .8]] },
+      { kind: "explain", mode: "3d", view: { scene: "synapse", cam: [3.0, 2.0, 15.5], cam2: [2.0, 1.2, 13.0], target: [0, -0.6, 0] },
+        labels: [{ at: [1.2, -0.5, 0.3], text: "수용체(받는 자리)", y: 1180 }], caption: "답은 뇌 속\n작은 자리에 있어요", sfx: [[0.6, "tag", 1]] },
+      { kind: "explain", mode: "to-dot", view: { scene: "synapse", cam: [2.0, 1.2, 13.0], cam2: [0.8, 0.2, 8.0], target: [0, -0.6, 0] },
+        draw: "adeRise", note: SRC_SCI, caption: "오래 깨어 있으면\n아데노신이 늘어나요", sfx: [[1.5, "tick8", .7], [1.75, "tick8", .7], [2.0, "tick8", .7], [2.25, "tick8", .7], [2.5, "tick8", .7]] },
+      { kind: "conclusion", mode: "dot", draw: "adeBind", note: SRC_SCI, caption: "이게 자리에 앉으면\n'피곤해' 신호가 돼요!",
+        sfx: [0, 1, 2, 3, 4].map((i) => [0.45 * (1 + 0.12 * i), "land8", .8]).concat([[1.4, "down8", .8]]) },
+    ] },
+    { chip: "② 카페인의 길", cuts: [
+      { kind: "question", mode: "3d", view: { scene: "glasscan", cam: [0, 1.0, 12.5], cam2: [1.6, 1.4, 11.0], target: [0, -0.5, 0] },
+        caption: "그럼 카페인은\n몸에서 어디로 갈까요?", sfx: [[0.35, "fizz8", 1]] },
+      { kind: "explain", mode: "3d", view: { scene: "torso", cam: [1.4, 1.2, 14.5], cam2: [1.0, 1.1, 13.0], target: [0, 0.0, 0], flow: 1 },
+        labels: [{ at: [0, 2.05, 0.35], text: "입", y: 400, dx: -240 }, { at: [0.25, 0.55, 0.2], text: "소화관", y: 1180, dx: -260 }, { at: [0.6, 0.4, 0.2], text: "혈관", y: 1180, dx: 250 }],
+        note: SRC_SCI, caption: "입과 소화관에서\n빠르게 피로 흡수되고", sfx: [[0.3, "gulp8", 1], [0.6, "tag", .8], [0.85, "tag", .8], [1.1, "tag", .8]] },
+      { kind: "explain", mode: "to-dot", view: { scene: "torso", cam: [1.0, 1.1, 13.0], cam2: [0.3, 2.4, 6.0], target: [0, 1.9, 0], flow: 1 },
+        draw: "toBrain", note: SRC_SCI, caption: "뇌의 관문도\n쉽게 통과해요", sfx: [[2.0, "ppyong", .9]] },
+      { kind: "explain", mode: "dot", draw: "timer30", note: SRC_SCI, caption: "마시고 약 30분이면\n뇌에 닿아요",
+        sfx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => [0.05 + i * 0.165, "tick8", .55]).concat([[1.8, "ding", .8]]) },
+      { kind: "explain", mode: "dot", draw: "cafBlock", note: SRC_SCI, caption: "카페인이 그 자리에\n대신 앉아 막아 버려요",
+        sfx: [0, 1, 2, 4].map((i) => [0.5 * (1 + 0.1 * i), "lock8", .9]).concat([[1.0, "wrong", .8]]) },
+      { kind: "conclusion", mode: "dot", draw: "masked", note: SRC_SCI, caption: "피로가 사라진 게 아니라\n신호를 가린 거예요!" },
+    ] },
+    { chip: "③ 얼마나 마실까", cuts: [
+      { kind: "question", mode: "3d", view: { scene: "cups", cam: [0, 3.2, 10.5], cam2: [0, 2.4, 9.0], target: [0, -1.0, 0] },
+        caption: "그럼 하루에\n얼마까지 괜찮을까요?", sfx: [[0.3, "clink8", .9], [0.55, "clink8", .7]] },
+      { kind: "explain", mode: "dot", draw: "bar400", note: SRC_MFDS, caption: "성인 기준 하루 최대\n권고량은 400mg 이하",
+        sfx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => [0.1 + i * 0.21, "tick8", .55]).concat([[2.2, "ding", .8]]) },
+      { kind: "explain", mode: "dot", draw: "fourCups", note: SRC_MFDS, caption: "커피 4잔이면\n넘을 수 있어요",
+        sfx: [0, 1, 2, 3].map((i) => [i * 0.35 + 0.2, "land8", .8]).concat([[1.6, "warn8", 1]]) },
+      { kind: "explain", mode: "3d", view: { scene: "torso", cam: [1.0, 1.4, 12.0], cam2: [0.4, 1.3, 9.0], target: [0, 0.5, 0], focus: "heart" },
+        labels: [{ at: [-0.22, 1.15, 0.3], text: "심장", y: 400, dx: -220 }], note: SRC_MFDS, caption: "넘게 마시면 심장이 빨리 뛰고\n가슴이 두근거릴 수 있어요", sfx: "heart" },
+      { kind: "explain", mode: "to-dot", view: { scene: "torso", cam: [0.4, 1.3, 9.0], cam2: [0.4, 1.3, 9.5], target: [0, 0.5, 0], focus: "heart" },
+        draw: "symptoms", note: SRC_MFDS, caption: "불안 · 신경과민이 생기고\n위산 분비도 늘 수 있어요", sfx: [[2.3, "warn", .7]] },
+      { kind: "conclusion", mode: "dot", draw: "gauge", caption: "그래서 양을 알고\n마시는 게 중요해요!", sfx: [[1.0, "check", 1]] },
+    ] },
+    { chip: "광고 · 가상 제품", ad: true, cuts: [
+      { kind: "question", mode: "3d", view: { scene: "axon", cam: [0, 0.6, 11.0], cam2: [1.0, 0.7, 9.6], target: [0, -0.6, 0], spin: 0.6 },
+        caption: "그럼 에너지 음료는\n뭘 보고 골라야 할까요?", sfx: [[0.35, "fizz8", 1]] },
+      { kind: "explain", mode: "3d", view: { scene: "axon", cam: [0.4, -0.5, 5.2], cam2: [0.1, -0.7, 4.4], target: [0, -1.2, 0], face: 1 },
+        labels: [{ at: [0, -1.02, 0.64], text: "고카페인 함유 · 355mL", y: 560 }], caption: "AXON은 캔에\n«고카페인 함유»를\n표시했어요", sfx: [[0.6, "tag", 1]] },
+      { kind: "conclusion", mode: "3d", noAuto: true, min: 4.5, view: { scene: "cans", cam: [0, 0.8, 14.5], cam2: [0, 0.7, 13.2], target: [0, -0.9, 0], spin: 0.25 },
+        note: "‘AXON’은 교육용으로 만든 가상의 에너지 음료이며\n실제 회사 · 제품과 관계가 없습니다", caption: "알고 마시는 에너지,\nAXON", sfx: [[0.15, "jingle8", 1]] },
+    ] },
+  ],
+};
+
+// ======================================================================
+// 공통
+// ======================================================================
+const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js";
+const W = 1080, H = 1920, DW = DATA.dot.w, DH = DATA.dot.h;
+const view = document.getElementById("view"), V = view.getContext("2d");
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+const easeOut = (k) => 1 - Math.pow(1 - k, 3);
+const back = (k) => { k = clamp(k); const s = 2.2; return 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2); };
+function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+const mk = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+window.READY = false;
+const C = DATA.colors;
+const FONT = (size, fam = "Galmuri11") => `bold ${size}px ${fam}, "Malgun Gothic", monospace`;
+try { await Promise.all([document.fonts.load(FONT(12)), document.fonts.load(FONT(10, "Galmuri9")), document.fonts.load(FONT(26))]); } catch (e) { console.warn("도트 글꼴을 불러오지 못했습니다:", e); }
+
+const T = DATA.timing, CUTS = [];
+{
+  let t = 0;
+  DATA.beats.forEach((b, bi) => b.cuts.forEach((c) => {
+    const chars = (c.caption || "").replace(/\n/g, "").length;
+    const dur = Math.max(c.min || 0, chars ? T.look + chars * T.perChar + T.hold : T.noCaption);
+    CUTS.push({ beat: bi + 1, n: CUTS.length + 1, kind: c.kind, mode: c.mode, chars, dur: +dur.toFixed(2),
+      start: +t.toFixed(2), end: +(t + dur).toFixed(2), caption: (c.caption || "").replace(/\n/g, " "), c, b });
+    t += dur;
+  }));
+  window.DURATION = +t.toFixed(2);
+}
+window.CUTS = CUTS.map(({ c, b, ...rest }) => rest);
+console.table(window.CUTS);
+// 효과음 시각표(전체 시각) — make_sound.py 가 읽는다
+window.SFX = [];
+CUTS.forEach((cut, i) => {
+  const c = cut.c, add = (l, name, g = 1) => window.SFX.push({ t: +(cut.start + l).toFixed(3), name, gain: g, cut: cut.n });
+  const prev = CUTS[i - 1];
+  if (i > 0 && !(prev.c.view && c.view && prev.c.view.scene === c.view.scene)) add(0, "swipe8", .5);
+  if (!c.noAuto && c.kind === "question") add(0.02, "q8", 1);
+  if (!c.noAuto && c.kind === "conclusion") add(0.02, "ex8", 1);
+  if (c.mode === "to-dot") add(cut.dur * 0.3, "whoosh", .7);
+  (c.sfx === "heart" ? heartbeats(cut.dur) : c.sfx || []).forEach(([l, n, g]) => add(l, n, g));
+});
+window.SFX.sort((a, b) => a.t - b.t);
+
+const auto = navigator.webdriver || new URLSearchParams(location.search).has("still");
+function fit() { const k = Math.min(innerWidth / W, (innerHeight - (auto ? 0 : 44)) / H, 1); view.style.transform = `scale(${k})`; }
+addEventListener("resize", fit); fit();
+if (auto) document.getElementById("ui").style.display = "none";
+
+// ======================================================================
+// 도트 그림 (180×320) — px 는 지금 그리는 판(D)에 정수로 찍는다
+// ======================================================================
+const DOT = mk(DW, DH), DOTG = DOT.getContext("2d");
+let D = DOTG;
+const px = (x, y, w, h, c) => { D.fillStyle = c; D.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+function makeBG(floor) {
+  const cv = mk(DW, DH), g = cv.getContext("2d"), id = g.createImageData(DW, DH), d = id.data;
+  const top = ["#0b1022", "#111834", "#182146"].map(hexRGB), fl = ["#1b2346", "#232d57", "#2b3766"].map(hexRGB);
+  for (let y = 0; y < DH; y++) for (let x = 0; x < DW; x++) {
+    let pal = top, v = y / DH;
+    if (floor && y >= DH * 0.64) { pal = fl; v = (y - DH * 0.64) / (DH * 0.36); }
+    const lv = v * 2, b = Math.min(1, Math.floor(lv)), f = lv - b;
+    let col = pal[b + (f * 16 > BAYER[y % 4][x % 4] ? 1 : 0)] || pal[2];
+    const dx = (x - DW / 2) / (DW / 2), dy = (y - DH / 2) / (DH / 2), vg = Math.max(0, Math.hypot(dx * 0.9, dy * 0.75) - 0.75) * 3;
+    if (vg * 16 > BAYER[y % 4][x % 4]) col = col.map((c) => c * 0.7);
+    if ((!floor || y < DH * 0.64) && x % 10 === 5 && y % 10 === 5) col = col.map((c) => c + 18);
+    const o = (y * DW + x) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  if (floor) { g.fillStyle = "#3a4a86"; g.fillRect(0, Math.round(DH * 0.64), DW, 1); }
+  return cv;
+}
+const BG_PLAIN = makeBG(false), BG_FLOOR = makeBG(true);
+function dust(t, n = 16) { const r = rng(91); for (let i = 0; i < n; i++) { const x = (r() * DW + t * (2 + r() * 4)) % DW, y = (r() * DH - t * (1 + r() * 3) + DH * 4) % DH; px(x, y, 1, 1, `rgba(200,220,255,${.15 + r() * .25})`); } }
+function bgPlain(t) { D.drawImage(BG_PLAIN, 0, 0); dust(t); }
+function bgFloor(t) { D.drawImage(BG_FLOOR, 0, 0); dust(t, 10); }
+
+// 외곽선: fn 으로 그린 모양 둘레에 1칸 어두운 선 (안에서 다시 outlined 를 부르지 않는다)
+const LAY = mk(DW, DH), LG = LAY.getContext("2d"), TINT = mk(DW, DH), TG = TINT.getContext("2d");
+function outlined(fn, col = C.outline) {
+  LG.clearRect(0, 0, DW, DH); const prev = D; D = LG; fn(); D = prev;
+  TG.clearRect(0, 0, DW, DH); TG.globalCompositeOperation = "source-over"; TG.drawImage(LAY, 0, 0);
+  TG.globalCompositeOperation = "source-in"; TG.fillStyle = col; TG.fillRect(0, 0, DW, DH); TG.globalCompositeOperation = "source-over";
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) D.drawImage(TINT, dx, dy);
+  D.drawImage(LAY, 0, 0);
+}
+function shadeEllipse(cx, cy, rx, ry, [hi, mid, lo], y0 = -ry, y1 = ry) {
+  for (let y = Math.max(-ry, y0); y <= Math.min(ry, y1); y++) for (let x = -rx; x <= rx; x++) {
+    const u = x / rx, v = y / ry; if (u * u + v * v > 1) continue;
+    const l = -0.62 * u - 0.72 * v + 0.15 * Math.sqrt(Math.max(0, 1 - u * u - v * v));
+    px(cx + x, cy + y, 1, 1, l > 0.38 ? hi : l < -0.3 ? lo : mid);
+  }
+}
+function ring(cx, cy, r, col, n = 90, s = 1) { for (let i = 0; i < n; i++) { const a = i / n * 6.283; px(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s, s, col); } }
+function sparkle(x, y, k, col = "#ffffff") { if (k <= 0 || k >= 1) return; const r = Math.round(2 + k * 6); px(x - r, y, 2, 1, col); px(x + r - 1, y, 2, 1, col); px(x, y - r, 1, 2, col); px(x, y + r - 1, 1, 2, col); px(x - r + 2, y - r + 2, 1, 1, col); px(x + r - 2, y + r - 2, 1, 1, col); }
+const ADE = ["..#..", ".###.", "#####", ".###.", "..#.."], CAF = [".###.", "#####", "##.##", "#####", ".###."];
+function bean(x, y, kind) {
+  const pat = kind === "caf" ? CAF : ADE, c1 = kind === "caf" ? C.caf : C.ade, c2 = kind === "caf" ? C.caf2 : C.ade2;
+  x = Math.round(x - 2); y = Math.round(y - 2);
+  pat.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === "#") px(x + i, y + j, 1, 1, j >= 3 || i >= 4 ? c2 : c1); }));
+  px(x + 1, y + 1, 1, 1, "#ffffff");
+}
+function floaters(seed, n, box, t, kind) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) { const bx = box[0] + r() * (box[2] - box[0]), by = box[1] + r() * (box[3] - box[1]), ph = r() * 6.28; bean(bx + Math.sin(t * 2.1 + ph) * 3, by + Math.cos(t * 1.7 + ph) * 2, kind); }
+}
+function battery(x, y, cells, t) {
+  outlined(() => {
+    px(x, y, 30, 14, "#e9f0ff"); px(x + 2, y + 2, 26, 10, "#151b33"); px(x + 30, y + 4, 3, 6, "#e9f0ff");
+    for (let i = 0; i < 4; i++) if (i < cells) px(x + 4 + i * 6, y + 4, 4, 6, cells === 1 ? (Math.floor(t * 3) % 2 ? "#151b33" : "#ff4a5a") : "#7fe36f");
+  });
+}
+function brainDot(cx, cy, rx, ry) {
+  outlined(() => {
+    shadeEllipse(cx, cy, rx, ry, ["#ffc6de", C.pink, "#c4648f"]);
+    for (let y = -ry + 3; y < ry - 2; y += 5) for (let x = -rx + 3; x < rx - 2; x++) { if (((x + y * 3) % 11 + 11) % 11 < 4 && (x / rx) ** 2 + (y / ry) ** 2 < .8) px(cx + x, cy + y + Math.round(Math.sin(x * .5) * 1.4), 1, 1, "#b0517d"); }
+    px(cx, cy - ry + 2, 1, ry * 2 - 4, "#b0517d");
+  });
+}
+const RX = [18, 51, 84, 117, 150], SLOT = RX.map((x) => [x + 7, 184]);
+function synapseDot(t) {
+  bgPlain(t);
+  outlined(() => {
+    for (let y = 0; y < 72; y++) { px(81, y, 18, 1, "#2f5590"); px(83, y, 4, 1, "#4b78bd"); px(95, y, 4, 1, "#22406f"); }
+    shadeEllipse(90, 70, 66, 58, ["#4b78bd", "#2f5590", "#22406f"], 0, 58);
+  });
+  const r = rng(5); for (let i = 0; i < 10; i++) { const x = 46 + r() * 88, y = 80 + r() * 38; ring(x, y + Math.sin(t * 2 + i), 3.4, "#8fd0ff", 16); px(x - 1, y - 1, 2, 2, "#cfeaff"); }
+  outlined(() => {
+    px(0, 192, DW, 12, "#2f5590");
+    for (let x = 2; x < DW; x += 6) { px(x, 192, 4, 3, "#4b78bd"); px(x, 201, 4, 3, "#22406f"); }
+    RX.forEach((x) => { for (let y = 0; y < 14; y++) { const w = 14 - Math.floor(y / 5); px(x + (14 - w) / 2, 178 + y, 2, 1, "#6fe0c8"); px(x + (14 - w) / 2 + w - 2, 178 + y, 2, 1, "#3aa892"); } px(x + 2, 190, 10, 2, "#3aa892"); });
+  });
+}
+function cupSprite(x, y) {
+  outlined(() => {
+    for (let j = 0; j < 22; j++) { px(x, y + j, 6, 1, "#ffffff"); px(x + 6, y + j, 12, 1, "#ece6da"); px(x + 18, y + j, 6, 1, "#bdb5a5"); }
+    px(x + 1, y, 22, 3, "#5a3b28"); px(x + 2, y, 8, 1, "#7a5238");
+    for (let a = 0; a < 24; a++) { const th = -Math.PI / 2 + a / 23 * Math.PI; px(x + 24 + Math.cos(th) * 5, y + 10 + Math.sin(th) * 6, 2, 2, "#bdb5a5"); }
+  });
+}
+function heartSprite(cx, cy, s) {
+  const HP = [".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."];
+  outlined(() => HP.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === "#") px(cx + (x - 3.5) * s, cy + (y - 3) * s, s, s, y < 2 && x < 3 ? "#ff8a96" : y > 3 ? "#c22a3a" : "#ff4a5a"); })));
+}
+function clockDot(cx, cy, ang) { outlined(() => { shadeEllipse(cx, cy, 14, 14, ["#f4f6ff", "#d9deef", "#a9b0c8"]); for (let r = 0; r < 10; r++) px(cx + Math.sin(ang) * r, cy - Math.cos(ang) * r, 1, 1, "#ff4a5a"); for (let r = 0; r < 7; r++) px(cx + Math.sin(ang / 12) * r, cy - Math.cos(ang / 12) * r, 1, 1, "#1f2746"); }); }
+
+const DRAW = {
+  yawn(t, l) {
+    bgFloor(t);
+    const bob = Math.round(Math.sin(l * 1.6));
+    outlined(() => {
+      px(14, 204, 152, 6, "#8a5d3b"); px(14, 204, 152, 2, "#a8774f"); px(22, 210, 6, 44, "#5e3d25"); px(152, 210, 6, 44, "#5e3d25");
+      px(118, 152, 46, 34, "#252b3f"); px(121, 155, 40, 26, "#5f8fe8"); px(138, 186, 8, 14, "#252b3f"); px(130, 199, 24, 5, "#252b3f");
+      for (let j = 0; j < 54; j++) { px(56, 150 + j + bob, 10, 1, "#5277c4"); px(66, 150 + j + bob, 30, 1, "#3d5fa8"); px(96, 150 + j + bob, 10, 1, "#2c4680"); }
+      px(44, 196, 34, 9, "#3d5fa8"); px(84, 196, 34, 9, "#3d5fa8");
+      shadeEllipse(81, 127 + bob, 20, 22, ["#f6d6b4", "#e5b98f", "#bd8a60"]);
+      shadeEllipse(81, 113 + bob, 21, 12, ["#4a3a33", "#2c221e", "#1a1412"], -12, 2);
+      px(70, 125 + bob, 7, 2, "#3a2a24"); px(85, 125 + bob, 7, 2, "#3a2a24");
+      px(66, 131 + bob, 4, 2, "#f1a3a3"); px(92, 131 + bob, 4, 2, "#f1a3a3");
+    });
+    cupSprite(20, 182);
+    const m = 2 + Math.round(6 * Math.max(0, Math.sin(Math.min(l, 1.6) / 1.6 * Math.PI)));
+    shadeEllipse(81, 139 + bob, 4, Math.max(1, Math.round(m / 2)), ["#a83a44", "#7a2630", "#5a1a22"]);
+    if (m > 4) px(78, 140 + bob + Math.round(m / 4), 6, 2, "#e46a7a");
+    px(121, 155, 40, 26, `rgba(140,190,255,${.15 + .1 * Math.sin(t * 7)})`);
+    for (let y = 156; y < 181; y += 3) px(121, y, 40, 1, "rgba(0,0,0,.18)");
+    for (let s = 0; s < 5; s++) { const ph = (t * .7 + s / 5) % 1; px(28 + Math.sin(ph * 8 + s) * 3, 178 - ph * 24, 2, 2, `rgba(230,240,255,${.5 * (1 - ph)})`); }
+    battery(66, 76, 1, t);
+  },
+  adeRise(t, l, k) { synapseDot(t); outlined(() => floaters(21, Math.round(lerp(3, 26, easeOut(k))), [14, 134, 166, 172], t, "ade")); clockDot(152, 34, t * 5); },
+  adeBind(t, l, k) {
+    synapseDot(t);
+    outlined(() => {
+      floaters(21, 18, [14, 134, 166, 170], t, "ade");
+      const r = rng(77);
+      SLOT.forEach(([sx, sy], i) => { const fx = 20 + r() * 140, fy = 140 + r() * 20, kk = easeOut(clamp(l / 0.45 - i * 0.12)); bean(lerp(fx, sx, kk), lerp(fy, sy, kk), "ade"); });
+    });
+    SLOT.forEach(([sx, sy], i) => sparkle(sx, sy, (l - 0.45 * (1 + 0.12 * i)) / 0.25, C.ade));
+    battery(138, 22, 1, t);
+  },
+  toBrain(t, l, k) {
+    bgPlain(t);
+    brainDot(90, 76, 54, 42);
+    for (let i = 0; i < 80; i++) { const a = i / 80 * 6.283 + t * .4; if (i % 4 !== 3) px(90 + Math.cos(a) * 63, 76 + Math.sin(a) * 51, 2, 2, (i % 8) < 4 ? C.key : "#c99a20"); }
+    outlined(() => { px(82, 124, 16, DH - 124, "#8a1d2a"); px(85, 124, 10, DH - 124, C.blood); px(86, 124, 3, DH - 124, "#ff7a86"); });
+    for (let y = 124; y < DH; y++) if (((y + Math.round(t * 30)) % 14) < 2) px(85, y, 10, 1, "#b8303e");
+    outlined(() => {
+      for (let i = 0; i < 9; i++) {
+        const p = (l * 0.35 + i / 9) % 1, y = lerp(DH - 10, 60, p);
+        const x = y < 120 ? 90 + Math.sin(i * 2.3) * 32 * clamp((120 - y) / 40) : 90;
+        bean(x, y, "caf");
+      }
+    });
+  },
+  timer30(t, l, k) {
+    bgPlain(t);
+    const seg = Math.min(12, Math.floor(clamp(k / 0.62) * 12 + 1e-6)), f = seg / 12;
+    outlined(() => {
+      shadeEllipse(90, 98, 46, 46, ["#f4f6ff", "#d9deef", "#a9b0c8"]);
+      shadeEllipse(90, 98, 39, 39, ["#2a3358", "#1f2746", "#161c35"]);
+      for (let y = -38; y <= 38; y++) for (let x = -38; x <= 38; x++) { if (x * x + y * y > 37 * 37) continue; const a = (Math.atan2(x, -y) + 6.283) % 6.283; if (f > 0 && a <= f * Math.PI + 1e-6) px(90 + x, 98 + y, 1, 1, a > f * Math.PI - .25 ? "#e3a865" : "#b97a3c"); }
+      px(86, 46, 8, 6, "#d9deef"); px(84, 42, 12, 4, "#f4f6ff");
+    });
+    brainDot(90, 216, 32, 24);
+    if (seg >= 12) { const s = back(clamp((k - 0.62) / 0.15)); outlined(() => { px(112, 192 - 22 * s, 2, 22 * s, "#e9f0ff"); px(114, 192 - 22 * s, 13, 9, C.caf); }); sparkle(90, 216, (k - 0.62) / 0.2, C.key); }
+  },
+  cafBlock(t, l, k) {
+    synapseDot(t);
+    outlined(() => {
+      floaters(21, 14, [14, 134, 166, 168], t, "ade");
+      const r = rng(31);
+      SLOT.forEach(([sx, sy], i) => {
+        if (i === 3) { bean(sx, sy, "ade"); return; }
+        const fx = 20 + r() * 140, fy = 134, kk = easeOut(clamp(l / 0.5 - i * 0.1)); bean(lerp(fx, sx, kk), lerp(fy, sy, kk), "caf");
+      });
+      const b = clamp((l - 0.9) / 0.8); if (b > 0) bean(58 + b * 34, 176 - Math.sin(b * 3.14) * 32 - b * 10, "ade");
+    });
+    [0, 1, 2, 4].forEach((i) => sparkle(SLOT[i][0], SLOT[i][1], (l - 0.5 * (1 + 0.1 * i)) / 0.25, C.key));
+  },
+  masked(t) { synapseDot(t); outlined(() => { floaters(21, 34, [10, 132, 170, 172], t, "ade"); SLOT.forEach(([sx, sy]) => bean(sx, sy, "caf")); }); },
+  bar400(t, l, k) {
+    bgPlain(t);
+    const n = Math.min(20, Math.floor(clamp(k / 0.62) * 20 + 1e-6));
+    outlined(() => {
+      px(14, 116, 152, 34, "#e9f0ff"); px(16, 118, 148, 30, "#151b33");
+      for (let i = 0; i < 20; i++) { const x = 19 + i * 7.25; px(x, 121, 6, 24, i < n ? (i > 16 ? "#ffb23a" : "#ffd84a") : "#232a4a"); if (i < n) px(x, 121, 6, 3, "#fff1b0"); }
+    });
+    if (n >= 20) sparkle(160, 132, (k - 0.62) / 0.2, C.key);
+  },
+  fourCups(t, l) {
+    bgFloor(t);
+    for (let i = 0; i < 4; i++) {
+      const a = clamp((l - i * 0.35) / 0.25); if (a <= 0) continue;
+      const x = 18 + i * 38, y = 188 - Math.round((1 - back(a)) * 24);
+      cupSprite(x, y);
+      for (let s = 0; s < 6; s++) { const ph = (t * .8 + s / 6 + i * .3) % 1; px(x + 8 + Math.sin(ph * 8 + i) * 3, y - 4 - ph * 22, 2, 2, `rgba(230,240,255,${.5 * (1 - ph)})`); }
+    }
+    const w = l > 1.6;
+    outlined(() => {
+      px(14, 112, 152, 26, "#e9f0ff"); px(16, 114, 148, 22, "#151b33");
+      const fill = clamp((l - 0.2) / 1.4);
+      for (let i = 0; i < 20; i++) { const x = 19 + i * 7.25, on = i < Math.floor(fill * 21); px(x, 117, 6, 16, on ? (w && Math.floor(t * 6) % 2 ? "#ff4a5a" : (i > 16 ? "#ffb23a" : "#ffd84a")) : "#232a4a"); }
+    });
+    if (w) for (let y = 104; y < 146; y += 4) px(165, y, 2, 2, "#ff4a5a");
+  },
+  symptoms(t) {
+    bgPlain(t);
+    outlined(() => {
+      shadeEllipse(90, 54, 26, 28, ["#3a4a7a", "#2a375e", "#1e2848"]);
+      for (let y = 82; y < 236; y++) { const hw = y < 96 ? 20 + (y - 82) * 1.4 : 40; px(90 - hw, y, hw * 2, 1, y % 2 ? "#2a375e" : "#283459"); }
+    });
+    brainDot(90, 52, 18, 14);
+    for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + Math.floor(t * 6) * .6; const x = 90 + Math.cos(a) * 26, y = 50 + Math.sin(a) * 20; px(x, y, 2, 2, C.key); px(x + 2, y + 2, 2, 2, C.key); px(x + 4, y, 2, 2, C.key); }
+    heartSprite(84, 124, 3 + (Math.sin(t * 11) > 0.6 ? 1 : 0));
+    outlined(() => shadeEllipse(98, 180, 20, 13, ["#ffc6de", C.pink, "#c4648f"]));
+    for (let i = 0; i < 5; i++) { const p = (t * .8 + i / 5) % 1; ring(88 + i * 5, 182 - p * 12, 2, "#c7f26b", 10); }
+  },
+  gauge(t, l) {
+    bgPlain(t);
+    outlined(() => {
+      for (let i = 0; i < 16; i++) { const a0 = Math.PI + i / 16 * Math.PI + .03, a1 = Math.PI + (i + 1) / 16 * Math.PI - .03, col = i < 10 ? "#6fd36f" : i < 13 ? "#ffd84a" : "#ff4a5a";
+        for (let r = 44; r < 60; r++) for (let a = a0; a < a1; a += .012) px(90 + Math.cos(a) * r, 150 + Math.sin(a) * r, 1, 1, r > 56 ? "#ffffff" : col); }
+    });
+    const swing = Math.sin(clamp(l / 1.2) * Math.PI * 2.5) * (1 - clamp(l / 1.2)) * 0.5, a = Math.PI + (0.4 + swing) * Math.PI;
+    outlined(() => { for (let r = 0; r < 46; r++) px(90 + Math.cos(a) * r - 1, 150 + Math.sin(a) * r - 1, 3, 3, "#e9f0ff"); shadeEllipse(90, 150, 7, 7, ["#ffffff", "#c9d0e6", "#8890aa"]); });
+    if (l > 1.0) sparkle(60, 112, (l - 1.0) / 0.3, "#6fd36f");
+  },
+};
+function dotFrame(name, t, l, k) { D = DOTG; (DRAW[name] || bgPlain)(t, l, k); return DOT; }
+
+// ======================================================================
+// 3D — 장면 여러 개 · 빛 세 단계(툰) · 외곽선 · 작게 그려 크게(×3)
+// ======================================================================
+let THREE = null, R3 = null, scene, camera;
+const SC3 = {}, glassMats = [], spin = {}, flowDots = [], focusMesh = {};
+const P = Math.max(1, Math.round(DATA.three.pixel || 1));
+const G3 = mk(Math.round(W / P), Math.round(H / P));
+let flowCurve = null, GM = null, OUTM = null;
+if (CUTS.some((c) => c.mode !== "dot")) {
+  try {
+    THREE = await import(THREE_URL);
+    R3 = new THREE.WebGLRenderer({ canvas: G3, antialias: false, alpha: true, preserveDrawingBuffer: true });
+    R3.setPixelRatio(1); R3.setSize(G3.width, G3.height, false); R3.setClearColor(0x000000, 0);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 100);
+    scene.add(new THREE.HemisphereLight("#cfe0ff", "#2a2f4a", 0.9));
+    const key = new THREE.DirectionalLight("#ffffff", 2.4); key.position.set(-4, 7, 6); scene.add(key);
+    const rim = new THREE.DirectionalLight("#8fb8ff", 1.3); rim.position.set(5, 3, -4); scene.add(rim);
+    GM = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 165, 165, 165, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+    GM.minFilter = GM.magFilter = THREE.NearestFilter; GM.needsUpdate = true;
+    OUTM = new THREE.ShaderMaterial({ uniforms: { th: { value: 0.04 } }, side: THREE.BackSide,
+      vertexShader: "uniform float th; void main(){ vec3 p = position + normalize(normal) * th; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }",
+      fragmentShader: "void main(){ gl_FragColor = vec4(0.02, 0.024, 0.05, 1.0); }" });
+    buildScenes();
+  } catch (e) { console.warn("three.js 를 불러오지 못했습니다:", e); THREE = null; }
+}
+function toon(c, o = {}) { return new THREE.MeshToonMaterial({ color: c, gradientMap: GM, ...o }); }
+function ol(mesh, th = 0.04) { const m = OUTM.clone(); m.uniforms.th.value = th; mesh.add(new THREE.Mesh(mesh.geometry, m)); return mesh; }
+function glassify(mesh) {
+  const m = new THREE.MeshToonMaterial({ color: "#bfe3ff", gradientMap: GM, transparent: true, opacity: 0.16, depthWrite: false, emissive: "#22324d", emissiveIntensity: .5 });
+  mesh.material = m; glassMats.push(m);
+  const rimM = new THREE.MeshBasicMaterial({ color: "#e9f6ff", side: THREE.BackSide, transparent: true, opacity: .6, depthWrite: false });
+  const o = new THREE.Mesh(mesh.geometry, rimM); o.scale.setScalar(1.03); mesh.add(o); glassMats.push({ rim: rimM });
+  return mesh;
+}
+function pedestal(y, r) {
+  const p = ol(new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, 0.28, 48), toon("#2b3766")), 0.05); p.position.y = y - 0.14;
+  const top = new THREE.Mesh(new THREE.RingGeometry(r * 0.82, r * 0.86, 48), new THREE.MeshBasicMaterial({ color: "#5b70c0" })); top.rotation.x = -Math.PI / 2; top.position.y = 0.145; p.add(top);
+  return p;
+}
+function lumpy(r, amp, seed) {
+  const g = new THREE.SphereGeometry(r, 64, 48), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(); const d = 1 + amp * Math.sin(n.x * 11 + seed) * Math.sin(n.y * 13) * Math.sin(n.z * 9 + seed * 2); v.copy(n.multiplyScalar(r * d)); p.setXYZ(i, v.x, v.y, v.z); }
+  g.computeVertexNormals(); return g;
+}
+function canTexture(col, zero) {
+  const cv = mk(1024, 512), g = cv.getContext("2d");
+  g.fillStyle = "#0c0c10"; g.fillRect(0, 0, 1024, 512);
+  const r = rng(zero ? 9 : col.length * 7);
+  g.strokeStyle = col; g.lineCap = "round";
+  const br = (x, y, a, l, d) => { if (d === 0 || l < 4) return; const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.lineWidth = d * .9; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); br(x2, y2, a - .45 + r() * .2, l * .72, d - 1); br(x2, y2, a + .45 - r() * .2, l * .72, d - 1); };
+  for (let i = 0; i < 8; i++) br(360, 250, i / 8 * 6.283, 60, 6);
+  g.fillStyle = col; g.beginPath(); g.arc(300, 250, 10, 0, 6.283); g.fill();
+  g.save(); g.translate(560, 420); g.rotate(-Math.PI / 2); g.font = "900 150px Arial Black, Arial"; g.fillText("AXON", 0, 0); g.restore();
+  g.fillStyle = "#f2f2f2"; g.textAlign = "center";
+  if (zero) { g.font = "bold 34px Arial"; g.fillText("ZERO", 360, 400); }
+  g.font = "bold 30px Arial"; g.fillText("ENERGY DRINK", 360, 440);
+  g.font = FONT(26); g.fillText("에너지 드링크", 360, 472); g.fillText("고카페인 함유 | 355 mL", 360, 502);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function axonCan(col, zero) {
+  const grp = new THREE.Group();
+  const body = ol(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 2.3, 64, 1, false), [toon("#ffffff", { map: canTexture(col, zero) }), toon("#0c0c10"), toon("#0c0c10")]), 0.035);
+  body.rotation.y = -Math.PI / 2; grp.add(body);
+  const metal = toon("#c3c8d2");
+  const top = ol(new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.62, 0.16, 48), metal), 0.03); top.position.y = 1.23; grp.add(top);
+  const bot = ol(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.55, 0.12, 48), metal), 0.03); bot.position.y = -1.21; grp.add(bot);
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.16), toon("#9aa0ab")); tab.position.set(0, 1.32, 0.1); grp.add(tab);
+  return grp;
+}
+function buildScenes() {
+  const add = (name, ...objs) => { const g = new THREE.Group(); objs.forEach((o) => g.add(o)); g.visible = false; scene.add(g); SC3[name] = g; return g; };
+  {
+    const head = glassify(new THREE.Mesh(new THREE.SphereGeometry(1.25, 48, 32))); head.scale.set(1, 1.15, 1.05); head.position.y = 0.9;
+    const neck = glassify(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 1.0, 32, 1, true))); neck.position.y = -0.6;
+    const sh = glassify(new THREE.Mesh(new THREE.CapsuleGeometry(0.7, 2.6, 8, 24))); sh.rotation.z = Math.PI / 2; sh.position.y = -1.35;
+    const brain = ol(new THREE.Mesh(lumpy(0.82, 0.06, 1), toon(C.pink, { emissive: "#5a2040", emissiveIntensity: .25 })), 0.035); brain.scale.set(1.05, 0.82, 1.15); brain.position.y = 1.15;
+    add("head", head, neck, sh, brain);
+  }
+  {
+    const stem = glassify(new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 2.4, 32, 1, true))); stem.position.y = 2.6;
+    const bulb = glassify(new THREE.Mesh(new THREE.SphereGeometry(1.5, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.62))); bulb.rotation.x = Math.PI; bulb.position.y = 1.9;
+    const ves = []; const r = rng(4); for (let i = 0; i < 9; i++) { const s = ol(new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 12), toon(C.nt, { emissive: "#1a6a80", emissiveIntensity: .4 })), 0.025); s.position.set((r() - .5) * 2, 1.2 + r() * .55, (r() - .5) * 1.4); ves.push(s); }
+    const mem = ol(new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.35, 3.2), toon("#2f5590")), 0.04); mem.position.y = -0.95;
+    const cups = []; for (let i = 0; i < 5; i++) { const c = ol(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 0.45, 24, 1, false), toon("#6fe0c8")), 0.035); c.position.set(-2.4 + i * 1.2, -0.55, 0.3); const hole = new THREE.Mesh(new THREE.CircleGeometry(0.24, 24), new THREE.MeshBasicMaterial({ color: "#123a33" })); hole.rotation.x = -Math.PI / 2; hole.position.y = 0.226; c.add(hole); cups.push(c); }
+    add("synapse", stem, bulb, ...ves, mem, ...cups);
+  }
+  {
+    const can = glassify(new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 2.6, 48, 1, true))); can.position.y = 0.1;
+    const lid = ol(new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.75, 0.14, 48), toon("#c3c8d2")), 0.03); lid.position.y = 1.45;
+    const beans = []; const r = rng(8); for (let i = 0; i < 16; i++) { const b = ol(new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), toon(C.caf)), 0.03); b.userData = { x: (r() - .5) * 1.0, y: -0.9 + r() * 2.0, z: (r() - .5) * 1.0, ph: r() * 6 }; beans.push(b); }
+    spin.glassBeans = beans;
+    add("glasscan", pedestal(-1.2, 1.6), can, lid, ...beans);
+  }
+  {
+    const head = glassify(new THREE.Mesh(new THREE.SphereGeometry(0.62, 40, 28))); head.position.y = 2.45; head.scale.set(1, 1.12, 1);
+    const body = glassify(new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 1.9, 8, 32))); body.position.y = 0.45; body.scale.z = 0.7;
+    const brain = ol(new THREE.Mesh(lumpy(0.4, 0.06, 2), toon(C.pink)), 0.03); brain.position.y = 2.6; brain.scale.set(1.05, .8, 1.1);
+    const gut = toon("#f0a7a7");
+    const eso = ol(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0, 2.1, 0.35), new THREE.Vector3(0, 1.6, 0.1), new THREE.Vector3(0.05, 1.0, 0.1), new THREE.Vector3(0.15, 0.75, 0.15)]), 30, 0.07, 10), gut), 0.025);
+    const sto = ol(new THREE.Mesh(new THREE.SphereGeometry(0.4, 32, 20), gut), 0.03); sto.scale.set(1.2, 0.8, 0.8); sto.position.set(0.25, 0.55, 0.15);
+    const pts = []; for (let i = 0; i < 9; i++) pts.push(new THREE.Vector3(Math.sin(i * 1.6) * 0.45, 0.15 - i * 0.09, 0.15));
+    const intest = ol(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, 0.09, 10), gut), 0.025);
+    const vp = [new THREE.Vector3(0.45, -0.35, 0.2), new THREE.Vector3(0.6, 0.4, 0.2), new THREE.Vector3(0.5, 1.4, 0.1), new THREE.Vector3(0.25, 1.95, 0.05), new THREE.Vector3(0.15, 2.45, 0.1)];
+    const vessel = ol(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(vp), 60, 0.06, 10), toon(C.blood)), 0.025);
+    const heart = ol(new THREE.Mesh(new THREE.SphereGeometry(0.26, 28, 18), toon("#ff4a5a", { emissive: "#ff2a3a", emissiveIntensity: 0 })), 0.03); heart.position.set(-0.22, 1.15, 0.2); heart.scale.set(1, 1.15, 0.9);
+    focusMesh.heart = heart;
+    flowCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 2.1, 0.35), new THREE.Vector3(0, 1.6, 0.12), new THREE.Vector3(0.1, 0.9, 0.14), new THREE.Vector3(0.25, 0.55, 0.2), new THREE.Vector3(0.1, 0.05, 0.2), new THREE.Vector3(0.45, -0.3, 0.22), ...vp.slice(1).map((v) => v.clone().add(new THREE.Vector3(0, 0, 0.04)))]);
+    for (let i = 0; i < 12; i++) flowDots.push(ol(new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), toon(C.caf, { emissive: "#6a3a10", emissiveIntensity: .6 })), 0.02));
+    add("torso", head, body, brain, eso, sto, intest, vessel, heart, ...flowDots);
+  }
+  {
+    const objs = [pedestal(-1.0, 2.2)];
+    for (let i = 0; i < 4; i++) {
+      const cup = new THREE.Group();
+      const body = ol(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.8, 32), toon("#f2efe8")), 0.035);
+      const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.39, 32), toon("#5a3b28")); coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.401;
+      const handle = ol(new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.05, 10, 24), toon("#f2efe8")), 0.02); handle.position.set(0.47, 0, 0);
+      cup.add(body, coffee, handle); cup.position.set(i % 2 ? 0.75 : -0.75, -0.6, i < 2 ? -0.9 : 0.6); objs.push(cup);
+    }
+    add("cups", ...objs);
+  }
+  { const c = axonCan("#2f5bff"); spin.axon = c; add("axon", pedestal(-1.27, 1.5), c); }
+  { const a = axonCan("#2f5bff"), b = axonCan("#ff3048"), z = axonCan("#f2f2f2", true); a.position.x = -1.6; z.position.x = 1.6; spin.cans = [a, b, z]; add("cans", pedestal(-1.27, 3.0), a, b, z); }
+}
+function draw3D(ci, local) {
+  const cut = CUTS[ci], c = cut.c, v = c.view, k = ease(clamp(local / cut.dur));
+  V.drawImage(dotFrame("_bg", cut.start + local, local, 0), 0, 0, W, H);
+  if (!THREE) { dotText("3D 를 불러오지 못함\n(인터넷 · 로컬 서버 확인)", 0, 700, 6, C.text); return []; }
+  for (const [n, g] of Object.entries(SC3)) g.visible = n === v.scene;
+  const gl = lerp(v.glass ?? 1, v.glass2 ?? v.glass ?? 1, k);
+  glassMats.forEach((m) => { if (m.rim) m.rim.opacity = lerp(0.12, 0.65, gl); else m.opacity = lerp(0.95, 0.16, gl); });
+  SC3.head.children[3].visible = v.scene !== "head" || gl > 0.35;
+  spin.glassBeans.forEach((b) => { const u = b.userData; b.position.set(u.x + Math.sin(local * 1.3 + u.ph) * .06, u.y + Math.sin(local * 1.1 + u.ph) * .08, u.z); });
+  flowDots.forEach((d, i) => { const p = v.flow ? (local * 0.22 + i / flowDots.length) % 1 : -1; d.visible = p >= 0; if (p >= 0) d.position.copy(flowCurve.getPointAt(p)); });
+  { const on = v.focus === "heart", beat = on ? Math.max(0, Math.sin(local * 11)) : 0; focusMesh.heart.material.emissiveIntensity = on ? .2 + beat * .8 : 0; focusMesh.heart.scale.set(1 + beat * .18, 1.15 + beat * .18, .9 + beat * .14); }
+  if (v.scene === "axon") spin.axon.rotation.y = v.face ? lerp(-0.4, 0, k) : -1.6 + local * (v.spin || 0);
+  if (v.scene === "cans") spin.cans.forEach((s, i) => { s.rotation.y = Math.sin(local * 0.8 + i) * 0.35; s.position.y = Math.round(Math.sin(local * 2 + i * 2) * 4) / 100; });
+  const cam = v.cam.map((x, i) => lerp(x, (v.cam2 || v.cam)[i], k));
+  camera.position.set(...cam); camera.lookAt(...(v.target || [0, 0, 0]));
+  R3.render(scene, camera);
+  V.imageSmoothingEnabled = false; V.drawImage(G3, 0, 0, W, H);
+  return (c.labels || []).map((L) => { const p = new THREE.Vector3(...L.at).project(camera); return { ...L, x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H, ly: L.y ?? 1180 }; });
+}
+
+// ======================================================================
+// 글자 — 갈무리(도트 글꼴)를 작게 쓰고 정수 배율로 키운다
+// ======================================================================
+const MEAS = mk(8, 8).getContext("2d");
+function textW(text, size = 12, fam) { MEAS.font = FONT(size, fam); return Math.max(...String(text).split("\n").map((l) => MEAS.measureText(l).width)); }
+function dotText(text, x, cy, cell, color, keyword = "", align = "center", size = 12, fam = "Galmuri11") {
+  const lines = String(text).split("\n"), lh = Math.round(size * 1.45);
+  const cw = Math.ceil(W / cell), ch = lh * lines.length + 4;
+  const m = mk(cw, ch), g = m.getContext("2d");
+  g.font = FONT(size, fam); g.textBaseline = "top";
+  lines.forEach((ln, i) => {
+    const w = g.measureText(ln).width; let lx = align === "center" ? Math.round((cw - w) / 2) : Math.round(x / cell); const y = 2 + i * lh;
+    const parts = keyword && ln.includes(keyword) ? ln.split(new RegExp(`(${keyword})`)) : [ln];
+    parts.forEach((p) => { g.fillStyle = p === keyword ? C.key : color; g.fillText(p, lx, y); lx += g.measureText(p).width; });
+  });
+  const id = g.getImageData(0, 0, cw, ch), d = id.data;
+  for (let i = 3; i < d.length; i += 4) d[i] = d[i] >= 100 ? 255 : 0;
+  g.putImageData(id, 0, 0);
+  const o = mk(cw, ch), og = o.getContext("2d");
+  og.drawImage(m, 0, 0); og.globalCompositeOperation = "source-in"; og.fillStyle = C.outline; og.fillRect(0, 0, cw, ch);
+  const Y = Math.round(cy - (ch * cell) / 2);
+  V.imageSmoothingEnabled = false;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) V.drawImage(o, dx * cell, Y + dy * cell, cw * cell, ch * cell);
+  V.drawImage(m, 0, Y, cw * cell, ch * cell);
+}
+function pixBox(x, y, w, h, fill, border, b = 6) {
+  x = Math.round(x / 6) * 6; y = Math.round(y / 6) * 6; w = Math.round(w / 6) * 6; h = Math.round(h / 6) * 6;
+  if (w <= 2 * b || h <= 2 * b) return;
+  V.fillStyle = C.outline; V.fillRect(x - b, y, w + 2 * b, h); V.fillRect(x, y - b, w, h + 2 * b);
+  V.fillStyle = border; V.fillRect(x, y, w, h);
+  V.fillStyle = fill; V.fillRect(x + b, y + b, w - 2 * b, h - 2 * b);
+  V.fillStyle = "rgba(255,255,255,.08)"; V.fillRect(x + b, y + b, w - 2 * b, b);
+}
+const GLYPH = {
+  "?": [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+  "!": ["..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.."],
+};
+function glyph(ch, local) {
+  const g = GLYPH[ch]; if (!g) return;
+  const s = back(clamp(local / 0.35)), cell = Math.max(6, Math.round(28 * s / 2) * 2), bob = Math.round(Math.sin(local * 4) * 3) * 2;
+  const x0 = Math.round(W / 2 - 2.5 * cell), y0 = Math.round(310 - 3.5 * cell) + bob;
+  const cells = []; g.forEach((row, y) => [...row].forEach((c, x) => { if (c === "#") cells.push([x0 + x * cell, y0 + y * cell]); }));
+  V.fillStyle = "rgba(0,0,0,.45)"; cells.forEach(([x, y]) => V.fillRect(x + 12, y + 12, cell, cell));
+  V.fillStyle = C.outline; cells.forEach(([x, y]) => V.fillRect(x - 6, y - 6, cell + 12, cell + 12));
+  cells.forEach(([x, y]) => { V.fillStyle = C.key; V.fillRect(x, y, cell, cell); V.fillStyle = "#c99a20"; V.fillRect(x, y + cell - 6, cell, 6); V.fillStyle = "#fff3b8"; V.fillRect(x, y, 6, 6); });
+}
+function header(cut, t) {
+  const b = cut.b, nb = DATA.beats.length, segW = (W - 120 - (nb - 1) * 12) / nb;
+  for (let i = 0; i < nb; i++) {
+    const x = 60 + i * (segW + 12), first = CUTS.find((c) => c.beat === i + 1), last = [...CUTS].reverse().find((c) => c.beat === i + 1);
+    const f = clamp((t - first.start) / (last.end - first.start));
+    V.fillStyle = C.outline; V.fillRect(x - 6, 54, segW + 12, 24); V.fillStyle = "#2a3358"; V.fillRect(x, 60, segW, 12);
+    V.fillStyle = DATA.beats[i].ad ? "#c9d0e6" : C.key; V.fillRect(x, 60, Math.round(segW * f / 6) * 6, 12);
+  }
+  const w = textW(b.chip, 10, "Galmuri9") * 4 + 54;
+  pixBox(60, 108, w, 66, b.ad ? "#3a3f55" : "#1b2446", b.ad ? "#8a90a8" : "#4f63ad");
+  dotText(b.chip, 88, 143, 4, b.ad ? "#e9ecf5" : C.line, "", "left", 10, "Galmuri9");
+}
+function captionBox(full, shown) {
+  const lines = full.split("\n").length, w = textW(full) * 5 + 108, h = lines * 17 * 5 + 60, cy = 1490;
+  pixBox((W - w) / 2, cy - h / 2, w, h, "rgba(12,16,34,.93)", "#e9f0ff");
+  dotText(shown, 0, cy + 4, 5, C.text, DATA.keyword);
+}
+function label3D(L, local, i) {
+  const a = clamp((local - 0.3 - i * 0.25) / 0.3); if (a <= 0) return;
+  const g = (v) => Math.round(v / 6) * 6, sx = g(L.x), sy = g(L.y), tx = g(clamp(sx + (L.dx || 0), 220, W - 220)), yl = g(L.ly), yy = g(lerp(sy, yl, a));
+  V.fillStyle = C.outline; V.fillRect(sx - 6, Math.min(yy, sy) - 3, 12, Math.abs(yy - sy) + 6);
+  V.fillStyle = C.line; V.fillRect(sx - 3, Math.min(yy, sy), 6, Math.abs(yy - sy));
+  if (a >= 1) { V.fillStyle = C.outline; V.fillRect(Math.min(sx, tx) - 3, yl - 6, Math.abs(tx - sx) + 12, 12); V.fillStyle = C.line; V.fillRect(Math.min(sx, tx), yl - 3, Math.abs(tx - sx) + 6, 6); }
+  V.fillStyle = C.outline; V.fillRect(sx - 15, sy - 15, 30, 30); V.fillStyle = C.key; V.fillRect(sx - 9, sy - 9, 18, 18);
+  if (a >= 1) {
+    const s = back(clamp((local - 0.6 - i * 0.25) / 0.25)); if (s <= 0.05) return;
+    const w = textW(L.text, 12) * 4 + 66, h = 84, by = yl < 900 ? yl - 60 : yl + 60, bx = clamp(tx - w / 2, 30, W - w - 30);
+    pixBox(bx, by - h / 2 * s, w, h * s, "#1b2446", "#e9f0ff");
+    if (s > 0.8) dotText(L.text, bx + 33, by + 2, 4, C.line, "", "left");
+  }
+}
+function legend(items) {   // 한 줄로(자막 상자와 겹치지 않게)
+  const ws = items.map(([, s]) => textW(s, 10, "Galmuri9") * 4 + 96), w = ws.reduce((a, b) => a + b, 0) + 36;
+  let x = (W - w) / 2 + 18;
+  pixBox((W - w) / 2, 1248, w, 84, "rgba(12,16,34,.9)", "#4f63ad");
+  items.forEach(([col, s], i) => { V.fillStyle = C.outline; V.fillRect(x, 1266, 48, 48); V.fillStyle = col; V.fillRect(x + 6, 1272, 36, 36); V.fillStyle = "#ffffff"; V.fillRect(x + 6, 1272, 12, 12); dotText(s, x + 66, 1292, 4, C.line, "", "left", 10, "Galmuri9"); x += ws[i]; });
+}
+const OVER = {
+  yawn(t) { const p = (t * 0.55) % 1, q = (t * .55 + .5) % 1; dotText("Z", 640 + p * 80, 560 - p * 150, 6, C.ade, "", "left"); dotText("z", 600 + q * 40, 640 - q * 90, 4, C.ade, "", "left"); },
+  adeRise() { legend([[C.ade, "아데노신"]]); },
+  adeBind() { legend([[C.ade, "아데노신"]]); dotText("Zz", 96, 290, 6, C.ade, "", "left"); },
+  toBrain() { pixBox(690, 560, 336, 150, "#1b2446", C.key); dotText("뇌의 관문\n(혈액뇌장벽)", 720, 637, 4, C.key, "", "left"); legend([[C.caf, "카페인"]]); },
+  timer30(t, l, k) { if (k > 0.62) { const s = back(clamp((k - 0.62) / 0.12)); pixBox(W / 2 - 210, 940 - 70 * s, 420, 140 * s, "#1b2446", C.key); if (s > .8) dotText("약 30분", 0, 944, 7, C.key); } dotText("사람마다 다를 수 있어요", 0, 1630, 3, "#c9d0e6", "", "center", 10, "Galmuri9"); },
+  cafBlock(t, l) { legend([[C.ade, "아데노신"], [C.caf, "카페인"]]); dotText("Zz", 96, 290, 6, "#4a5372", "", "left"); if (l > 0.6) { V.fillStyle = "#ff4a5a"; for (let i = 0; i < 24; i++) { V.fillRect(90 + i * 6, 236 + i * 4, 12, 12); V.fillRect(234 - i * 6, 236 + i * 4, 12, 12); } } },
+  masked() { legend([[C.ade, "아데노신 (그대로 남아 있음)"], [C.caf, "카페인"]]); },
+  bar400(t, l, k) { dotText("성인 하루 최대 권고량", 0, 560, 5, C.line); if (k > 0.62) { const s = back(clamp((k - 0.62) / 0.12)); if (s > .3) dotText("400mg 이하", 0, 1050, Math.max(4, Math.round(8 * s)), C.key); } },
+  fourCups(t, l) { dotText("하루 최대 권고량", 0, 560, 4, C.line); if (l > 1.6) { const s = back(clamp((l - 1.6) / 0.2)); pixBox(W / 2 - 330, 900 - 60 * s, 660, 120 * s, "#3a1520", "#ff4a5a"); if (s > .8) dotText("넘을 수 있어요!", 0, 904, 6, "#ff8a96"); } },
+  symptoms() { [["불안 · 신경과민", 330, C.key], ["두근거림", 744, "#ff8a96"], ["위산 분비", 1080, "#c7f26b"]].forEach(([s, y, col], i) => { const w = textW(s, 12) * 4 + 66, x = i === 0 ? W - w - 36 : 740; pixBox(x, y - 42, Math.min(w, W - x - 30), 84, "#1b2446", col); dotText(s, x + 33, y + 2, 4, col, "", "left"); }); },
+  gauge(t, l) { if (l > 1.0) { const s = back(clamp((l - 1.0) / 0.2)); pixBox(W / 2 - 180, 1100 - 60 * s, 360, 120 * s, "#173a22", "#6fd36f"); if (s > .8) dotText("적당히", 0, 1104, 7, "#8ff08f"); } },
+};
+
+// ======================================================================
+// render(t)
+// ======================================================================
+function cutAt(t) { t = clamp(t, 0, window.DURATION - 1e-4); let i = CUTS.findIndex((c) => t < c.end); if (i < 0) i = CUTS.length - 1; return i; }
+function overlay(c, t, local, k) { const f = OVER[c.draw]; if (f) f(t, local, k); }
+function drawCut(ci, local) {
+  const cut = CUTS[ci], c = cut.c, t = cut.start + local, k = clamp(local / cut.dur);
+  const sh = c.kind === "conclusion" && local < 0.3 ? Math.round(Math.sin(local * 70) * (1 - local / 0.3) * 3) * 6 : 0;   // «!» 도착 흔들림
+  V.setTransform(1, 0, 0, 1, sh, 0); V.imageSmoothingEnabled = false;
+  let anchors = [];
+  if (c.mode === "dot") { V.drawImage(dotFrame(c.draw, t, local, k), 0, 0, W, H); overlay(c, t, local, k); }
+  else if (c.mode === "3d") anchors = draw3D(ci, local);
+  else {
+    draw3D(ci, local);
+    const blk = Math.round(lerp(1, 30, ease(clamp(k / 0.45))));
+    if (blk > 1) { const s = mk(Math.ceil(W / blk), Math.ceil(H / blk)), sg = s.getContext("2d"); sg.drawImage(view, 0, 0, s.width, s.height); V.filter = "contrast(1.12) saturate(1.2)"; V.drawImage(s, 0, 0, s.width * blk, s.height * blk); V.filter = "none"; }
+    const k2 = ease(clamp((k - 0.45) / 0.35));
+    if (k2 > 0) {
+      const fx = W / 2, fy = H * 0.4, cell = 30, r = k2 * Math.hypot(W, H);
+      V.save(); V.beginPath();
+      for (let y = 0; y < H; y += cell) for (let x = 0; x < W; x += cell) if (Math.hypot(x + cell / 2 - fx, y + cell / 2 - fy) < r) V.rect(x, y, cell, cell);
+      V.clip(); V.drawImage(dotFrame(c.draw, t, local, k), 0, 0, W, H); V.restore();
+    }
+    if (k2 > 0.6) overlay(c, t, local, k);
+  }
+  if (c.kind === "question") glyph("?", local);
+  if (c.kind === "conclusion") glyph("!", local);
+  anchors.forEach((L, i) => label3D(L, local, i));
+  V.setTransform(1, 0, 0, 1, 0, 0);
+  header(cut, t);
+  if (c.note) dotText(c.note, 0, 1700, 3, "#aeb8d6", "", "center", 10, "Galmuri9");
+  if (c.caption) { const shown = Math.floor(local / 0.03); let n = 0; captionBox(c.caption, [...c.caption].filter((ch) => (ch === "\n" ? true : n++ < shown)).join("")); }
+}
+// 컷 사이 픽셀 전환(0.24초): 앞 컷 마지막 화면이 60px 칸 단위로 사라진다. 같은 3D 장면이 이어지면 전환 없음
+const PREV = mk(W, H), PG = PREV.getContext("2d"), TR = 0.24;
+function render(t) {
+  t = clamp(t, 0, window.DURATION);
+  const ci = cutAt(t), cut = CUTS[ci], local = t - cut.start, prev = CUTS[ci - 1];
+  const same = prev && prev.c.view && cut.c.view && prev.c.view.scene === cut.c.view.scene;
+  if (prev && local < TR && !same) {
+    drawCut(ci - 1, prev.dur - 0.001); PG.clearRect(0, 0, W, H); PG.drawImage(view, 0, 0);
+    drawCut(ci, local);
+    const k = local / TR;
+    for (let y = 0; y < H; y += 60) for (let x = 0; x < W; x += 60) if (BAYER[(y / 60) % 4][(x / 60) % 4] / 16 >= k) V.drawImage(PREV, x, y, 60, 60, x, y, 60, 60);
+  } else drawCut(ci, local);
+}
+window.render = render;
+
+const bar = document.getElementById("bar"), tc = document.getElementById("tc");
+bar.max = window.DURATION;
+let playing = false, t0 = 0, cur = 0;
+function frame(now) {
+  if (playing) { cur = (now - t0) / 1000; if (cur >= window.DURATION) { cur = 0; t0 = now; } }
+  render(cur); bar.value = cur; tc.textContent = cur.toFixed(1) + "s";
+  if (playing) requestAnimationFrame(frame);
+}
+function toggle() { playing = !playing; document.getElementById("play").textContent = playing ? "멈춤" : "재생"; if (playing) { t0 = performance.now() - cur * 1000; requestAnimationFrame(frame); } }
+document.getElementById("play").onclick = toggle;
+addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); toggle(); } });
+bar.oninput = () => { cur = +bar.value; t0 = performance.now() - cur * 1000; if (!playing) frame(performance.now()); };
+
+await document.fonts.ready;
+render(0);
+requestAnimationFrame(() => { window.READY = true; });
+</script>
+</body>
+</html>

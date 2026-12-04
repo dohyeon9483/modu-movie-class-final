@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스토리보드</title>
+<!--
+  장면표(JSON)를 읽어 장면별 정지 칸 · 자막 · 길이 · 메모를 한 페이지에 그린다.
+
+  장면표를 넣는 방법(셋 중 하나)
+    1) scripts/build_storyboard.py scenes.json  → 아래 <script id="scenes-data"> 안에 장면표를 넣은 html 을 만든다(권장. 파일만 열어도 보임)
+    2) 서버로 열 때: storyboard.html?data=scenes.json
+    3) 화면의 «장면표 열기» 버튼으로 JSON 파일 고르기
+
+  장면표 형식은 templates/scenes.example.json 을 보세요.
+  "sketch" 에 그림 파일 경로(이 html 기준)를 넣으면 그 칸에 그림이 들어가고, 비어 있으면 상자와 화면 설명이 들어간다.
+-->
+<style>
+  :root{
+    --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1f23; --muted:#6b707a; --line:#dcdad3;
+    --frame:#eceae4; --frame-line:#b9b6ad; --accent:#2f6fd6; --warn:#b4570c; --warn-bg:#fff3e4;
+    --cap-bg:rgba(0,0,0,.72); --cap-ink:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#141518; --paper:#1d1f23; --ink:#e8e9ec; --muted:#9aa0aa; --line:#30333a;
+      --frame:#25282e; --frame-line:#4a4e57; --accent:#6aa2ff; --warn:#ffb36b; --warn-bg:#3a2a18;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141518; --paper:#1d1f23; --ink:#e8e9ec; --muted:#9aa0aa; --line:#30333a;
+    --frame:#25282e; --frame-line:#4a4e57; --accent:#6aa2ff; --warn:#ffb36b; --warn-bg:#3a2a18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
+  header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:24px;margin:0;letter-spacing:-0.01em}
+  .meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+  .meta b{color:var(--ink)}
+  .memo{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .tools{display:flex;gap:8px;align-items:center}
+  .tools button,.tools label{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+
+  /* 장면 길이 띠 */
+  .strip{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--paper);margin-bottom:6px}
+  .strip a{display:flex;align-items:center;justify-content:center;min-width:0;color:var(--ink);text-decoration:none;font-size:12px;
+    border-right:1px solid var(--line);white-space:nowrap;overflow:hidden}
+  .strip a:nth-child(odd){background:var(--frame)}
+  .strip a:last-child{border-right:0}
+  .strip a.gap{background:repeating-linear-gradient(45deg,var(--warn-bg),var(--warn-bg) 4px,transparent 4px,transparent 8px);color:var(--warn)}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:16px}
+
+  .checks{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  .checks ul{margin:4px 0 0;padding-left:18px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;break-inside:avoid}
+  .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .no{font-weight:800;font-size:17px}
+  .time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .time b{color:var(--ink)}
+  .frame{position:relative;width:100%;border-radius:8px;overflow:hidden;background:var(--frame);border:1.5px dashed var(--frame-line)}
+  .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .frame .sk{position:absolute;inset:0;padding:14px 12px 64px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}
+  .frame .sk .tag{font-size:11px;letter-spacing:.04em;border:1px solid var(--frame-line);border-radius:4px;padding:0 6px;align-self:flex-start}
+  .frame .cap{position:absolute;left:8%;right:8%;bottom:9%;text-align:center;font-weight:700;font-size:14px;line-height:1.35;
+    color:var(--cap-ink);background:var(--cap-bg);border-radius:6px;padding:5px 8px}
+  .frame.has-img{border-style:solid}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13.5px}
+  dt{color:var(--muted);white-space:nowrap}
+  dd{margin:0;white-space:pre-wrap}
+  .empty{color:var(--muted)}
+  #drop{border:2px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted)}
+
+  @media print{
+    body{background:#fff}
+    .tools{display:none}
+    .grid{grid-template-columns:repeat(3,1fr)}
+    .card{border-color:#ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">스토리보드</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="tools">
+      <label>장면표 열기 <input type="file" id="pick" accept=".json,application/json" hidden></label>
+      <button onclick="window.print()">인쇄 · PDF</button>
+    </div>
+  </header>
+  <p class="memo" id="memo"></p>
+  <div id="board"></div>
+</div>
+
+<!-- build_storyboard.py 가 이 안에 장면표(JSON)를 넣는다. 손으로 넣어도 된다. -->
+<script type="application/json" id="scenes-data">
+{
+  "title": "서울 지하철 노선별 하루 이용객 순위 — 스토리보드",
+  "project": "subway-ranking-01",
+  "size": {
+    "width": 1080,
+    "height": 1920
+  },
+  "memo": "v3 — 어두운 역 안내판 디자인. 순위 줄마다 노선 색 열차가 들어와 박에 도착, 가운데 그래픽 칸에 자막별 움직임(6칸 열차 · 집계 구간 · 6호선 고리 · 어두워지는 구간 · 동호대교 · 3개 시도 · 한강 밑 터널 · 숫자 세기 · 이어 붙인 열차 · 순환 고리 · 10명 중 3명 · 노선 번호). 정지칸은 실제 시안 화면. 낭독(타입캐스트 다은, 13줄)에 맞춰 시각을 다시 잡음 — 순위는 «N위» 다음 노선 이름을 말하는 순간 공개. 소리: audio_v2.wav(낭독 + 배경음악 + 효과음 71개, −14 LUFS). 전체 57초.",
+  "scenes": [
+    {
+      "no": 1,
+      "start": 0,
+      "end": 2.5,
+      "screen": "위 제목·부제 고정. 가운데 큰 질문 글자가 박에 맞춰 떨어진다. 아래 출처 한 줄.",
+      "caption": "서울 지하철, 사람이 제일 많이 타는 노선은?",
+      "sound": "낭독(다은): «서울 지하철, 제일 많이 타는 노선은?» · 질문 글자 도착에 «톡», 배경 박자 시작",
+      "note": "0초 질문",
+      "sketch": "frames/s01.png",
+      "shot": 2.2
+    },
+    {
+      "no": 2,
+      "start": 2.5,
+      "end": 3.27,
+      "screen": "순위표 8줄이 «?» 자리로 깔린다.",
+      "caption": "(자막 없음 — 순위표만)",
+      "sound": "",
+      "note": "1위를 떠올릴 틈",
+      "sketch": "frames/s02.png",
+      "shot": 2.97
+    },
+    {
+      "no": 3,
+      "start": 3.27,
+      "end": 7.77,
+      "screen": "8위 공개: 8호선(분홍 막대) 32만 7000명. 그래픽: 6칸 열차가 들어와 서고, 칸 번호 1~6이 차례로 · «한 편성 6칸»",
+      "caption": "꼴찌지만 귀여운 사정이 있어요 / 열차 한 대가 6칸뿐인 노선",
+      "sound": "낭독(다은): «8위, 8호선. 열차가 여섯 칸뿐인 귀여운 노선이에요.» · 막대 도착 박에 «톡»",
+      "note": "서울교통공사 운행현황: 8호선 6량 편성",
+      "sketch": "frames/s03.png",
+      "shot": 5.47
+    },
+    {
+      "no": 4,
+      "start": 7.77,
+      "end": 13.46,
+      "screen": "7위 공개: 1호선(남색) 43만 1000명. 지난 줄은 흐리게. 그래픽: 점선 노선 위로 서울역~청량리만 파랗게 칠해지고 작은 열차가 오감",
+      "caption": "1호선이 이거밖에 안 된다고? / 서울역~청량리 구간만 센 숫자라 그래요",
+      "sound": "낭독(다은): «7위, 1호선. 이거밖에 안 된다고요? 서울역에서 청량리 구간만 센 숫자라 그래요.» · «톡»",
+      "note": "공사 구간 서울역~청량리 7.8km",
+      "sketch": "frames/s04.png",
+      "shot": 9.57
+    },
+    {
+      "no": 5,
+      "start": 13.46,
+      "end": 17.21,
+      "screen": "6위 공개: 6호선(황토) 52만 2000명. 그래픽: 고리 모양 선 위로 열차가 한 방향으로 계속 돎 + 화살표",
+      "caption": "6호선에도 고리가 있다? / 응암역 근처는 한 방향으로만 빙 돌아요",
+      "sound": "낭독(다은): «6위, 6호선. 응암역 근처는 한 방향으로만 빙 돌아요.» · «톡»",
+      "note": "⚠ 구간명 «응암순환»은 공식 확인, 한 방향 운행은 원문 미열람 — 사람 확인 필요",
+      "sketch": "frames/s05.png",
+      "shot": 15.06
+    },
+    {
+      "no": 6,
+      "start": 17.21,
+      "end": 23.89,
+      "screen": "5위 공개: 4호선(하늘) 79만 7000명. 막대가 크게 뛴다. 그래픽: 열차가 직류→교류 구간(번개)을 지날 때 칸 전체가 어두워졌다 밝아짐",
+      "caption": "갑자기 불이 어두워졌다면? / 남태령~선바위 사이, 전기 방식이 바뀌는 구간이에요",
+      "sound": "낭독(다은): «5위, 4호선. 남태령과 선바위 사이에선 전기 방식이 바뀌어서, 불이 어두워질 수 있어요.» · «톡» + 짧게 조명 어두워지는 연출(선택)",
+      "note": "서울시 미디어허브 2004·2024 기사",
+      "sketch": "frames/s06.png",
+      "shot": 18.66
+    },
+    {
+      "no": 7,
+      "start": 23.89,
+      "end": 29.54,
+      "screen": "4위 공개: 3호선(주황) 81만 8000명. 4호선과 막대 끝 차이가 근소. 그래픽: 한강 위 동호대교를 주황 열차가 건넘(물결 움직임)",
+      "caption": "4호선을 2만 1000명 차이로 제쳤다 / 동호대교 위로 한강을 건너는 노선",
+      "sound": "낭독(다은): «4위, 3호선. 4호선을 2만 천 명 차이로 제쳤어요. 동호대교 위로 한강을 건너죠.» · «톡»",
+      "note": "계산 81.8만−79.7만",
+      "sketch": "frames/s07.png",
+      "shot": 25.39
+    },
+    {
+      "no": 8,
+      "start": 29.54,
+      "end": 33.77,
+      "screen": "3위 공개: 7호선(올리브) 85만 6000명. 그래픽: 열차가 지나가며 경기 · 서울 · 인천 칸이 차례로 켜짐",
+      "caption": "서울 · 경기 · 인천 3관왕 / 의정부 장암부터 인천 석남까지 달려요",
+      "sound": "낭독(다은): «3위, 7호선. 의정부에서 인천까지, 세 개 시도를 달려요.» · «톡» 조금 크게",
+      "note": "서울시 미디어허브 2024.09",
+      "sketch": "frames/s08.png",
+      "shot": 31.84
+    },
+    {
+      "no": 9,
+      "start": 33.77,
+      "end": 39.54,
+      "screen": "2위 공개: 5호선(보라) 95만 3000명. 뒤에 1위 칸 «?»만 남고 2박 뜸. 그래픽: 한강 두 곳 아래 터널로 보라 열차가 지나가고 역 수 0→56 세기",
+      "caption": "역이 무려 56개! / 게다가 한강 밑을 두 번이나 지나가요",
+      "sound": "낭독(다은): «2위, 5호선. 역이 무려 쉰여섯 개, 한강 밑도 두 번이나 지나가요.» · «톡» 뒤 배경음 빠짐(뜸)",
+      "note": "56개 역 = 1~8호선 최다. 하저터널: 여의나루~마포, 광나루~천호",
+      "sketch": "frames/s09.png",
+      "shot": 35.47
+    },
+    {
+      "no": 10,
+      "start": 39.54,
+      "end": 42.0,
+      "screen": "1위 공개: 2호선(초록) 198만 8000명. 막대가 눈금을 뚫고 나간 뒤 눈금이 다시 맞춰지며 나머지가 짧아짐. 그래픽: 198만 8000명 숫자가 올라가며 빛줄기, 아래로 긴 초록 열차",
+      "caption": "압도적 1위, 2호선 / 하루 198만 8000명이 타요",
+      "sound": "낭독(다은): «대망의 1위는, 2호선! 하루 198만 8천 명이 타요.» · 1위 박에 «쿵» + 배경음 복귀",
+      "note": "",
+      "sketch": "frames/s10.png",
+      "shot": 41.54
+    },
+    {
+      "no": 11,
+      "start": 42.0,
+      "end": 45.0,
+      "screen": "전체 순위 유지. 그래픽: 5호선+7호선 열차를 이어 붙여도 2호선 열차보다 짧음 · 17만 9000명 차이",
+      "caption": "2위 + 3위를 합쳐도 못 이겨요 / 5호선 + 7호선 = 180만 9000명",
+      "sound": "낭독(다은): «2위랑 3위를 합쳐도 못 이겨요.» · 효과음",
+      "note": "계산 95.3만+85.6만",
+      "sketch": "frames/s11.png",
+      "shot": 44.0
+    },
+    {
+      "no": 12,
+      "start": 45.0,
+      "end": 48.75,
+      "screen": "전체 순위 유지. 그래픽: 역 점 43개가 있는 고리를 초록 열차가 졸면서(z z) 계속 돎 · 가운데 약 90분",
+      "caption": "깜빡 졸면 한 바퀴 더 돌아요 / 고리 모양 순환선 · 한 바퀴 약 90분",
+      "sound": "낭독(다은): «고리 모양이라, 깜빡 졸면 한 바퀴 더 돌아요.» · 효과음",
+      "note": "본선 43개 역 90.0분(서울교통공사)",
+      "sketch": "frames/s12.png",
+      "shot": 47.0
+    },
+    {
+      "no": 13,
+      "start": 48.75,
+      "end": 52.5,
+      "screen": "전체 순위 유지. 그래픽: 사람 10명 중 3명이 초록으로 바뀜 · 29.7%",
+      "caption": "10명 중 3명은 2호선 / 1~8호선 이용객의 29.7%",
+      "sound": "낭독(다은): «1호선부터 8호선 이용객, 열 명 중 세 명이 2호선이에요.» · 효과음",
+      "note": "계산 198.8÷669.2",
+      "sketch": "frames/s13.png",
+      "shot": 50.35
+    },
+    {
+      "no": 14,
+      "start": 52.5,
+      "end": 57.0,
+      "screen": "전체 순위 유지 + 끝 질문. 그래픽: 노선 번호 1~8이 차례로 튀어나옴",
+      "caption": "내 출근길 노선은 몇 위? / 댓글로 알려 주세요",
+      "sound": "낭독(다은): «여러분 출근길 노선은 몇 위인가요? 댓글로 알려 주세요.» · 배경음 서서히 작아짐",
+      "note": "",
+      "sketch": "frames/s14.png",
+      "shot": 53.5
+    }
+  ]
+}
+</script>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const num = x => Number(x) || 0;
+  const sec = x => (Math.round(num(x) * 10) / 10).toFixed(1);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function render(data) {
+    const scenes = (data.scenes || []).slice().sort((a, b) => num(a.start) - num(b.start));
+    const W = num(data.size && data.size.width) || 1080, H = num(data.size && data.size.height) || 1920;
+    const total = scenes.length ? Math.max(...scenes.map(s => num(s.end))) : 0;
+    document.title = (data.title || '스토리보드');
+    $('#title').textContent = data.title || '스토리보드';
+    $('#meta').innerHTML = [
+      data.project ? `프로젝트 <b>${esc(data.project)}</b>` : '',
+      `장면 <b>${scenes.length}개</b>`, `전체 <b>${sec(total)}초</b>`, `화면 <b>${W}×${H}</b>`
+    ].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+    $('#memo').textContent = data.memo || '';
+
+    // 점검: 빈 시간 · 겹침 · 길이 0 · 자막 없음
+    const checks = [];
+    let strip = '', cursor = 0;
+    scenes.forEach((s, i) => {
+      const a = num(s.start), b = num(s.end), name = `장면 ${s.no != null ? s.no : i + 1}`;
+      if (b <= a) checks.push(`${name}: 끝(${sec(b)}초)이 시작(${sec(a)}초)보다 앞이거나 같습니다`);
+      if (a > cursor + 0.05) { checks.push(`${sec(cursor)}~${sec(a)}초가 어느 장면에도 없습니다`);
+        strip += `<a class="gap" style="flex:${a - cursor}" title="빈 시간">빈칸</a>`; }
+      if (a < cursor - 0.05) checks.push(`${name}이 앞 장면과 ${sec(cursor - a)}초 겹칩니다`);
+      if (!String(s.caption || '').trim()) checks.push(`${name}: 자막이 비었습니다(자막이 없는 장면이면 «(자막 없음)»이라고 적어 두세요)`);
+      strip += `<a href="#scene-${i}" style="flex:${Math.max(b - a, 0.01)}" title="${esc(name)} · ${sec(a)}–${sec(b)}초">${esc(s.no != null ? s.no : i + 1)}</a>`;
+      cursor = Math.max(cursor, b);
+    });
+
+    const cards = scenes.map((s, i) => {
+      const a = num(s.start), b = num(s.end);
+      const img = String(s.sketch || '').trim();
+      const frame = img
+        ? `<div class="frame has-img" style="aspect-ratio:${W}/${H}"><img src="${esc(img)}" alt="장면 ${esc(s.no)} 스케치">${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}</div>`
+        : `<div class="frame" style="aspect-ratio:${W}/${H}"><div class="sk"><span class="tag">스케치 자리</span><span>${esc(s.screen) || '<span class="empty">(화면 설명 없음)</span>'}</span></div>${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}</div>`;
+      const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+      return `<article class="card" id="scene-${i}">
+        <div class="head"><span class="no">장면 ${esc(s.no != null ? s.no : i + 1)}</span>
+          <span class="time">${sec(a)}–${sec(b)}초 · <b>${sec(b - a)}초</b></span></div>
+        ${frame}
+        <dl>${row('화면', s.screen)}${row('자막', s.caption)}${row('소리', s.sound)}${row('메모', s.note)}</dl>
+      </article>`;
+    }).join('');
+
+    $('#board').innerHTML =
+      (scenes.length ? `<div class="strip">${strip}</div><div class="scale"><span>0초</span><span>${sec(total / 2)}초</span><span>${sec(total)}초</span></div>` : '') +
+      (checks.length ? `<div class="checks"><b>확인할 것 ${checks.length}개</b><ul>${checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : '') +
+      (scenes.length ? `<div class="grid">${cards}</div>` : `<div id="drop">장면이 없습니다. 장면표(JSON)의 "scenes" 를 채워 주세요.</div>`);
+  }
+
+  function showError(msg) {
+    $('#board').innerHTML = `<div id="drop">${esc(msg)}<br><br>«장면표 열기»로 JSON 파일을 고르거나,<br><code>python scripts/build_storyboard.py scenes.json</code> 으로 만들어 주세요.</div>`;
+  }
+
+  $('#pick').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => render(JSON.parse(t))).catch(err => showError('장면표를 읽지 못했습니다: ' + err.message));
+  });
+
+  let embedded = null;
+  try { embedded = JSON.parse($('#scenes-data').textContent); } catch (e) { showError('넣어 둔 장면표가 JSON 형식이 아닙니다: ' + e.message); return; }
+  const q = new URLSearchParams(location.search).get('data');
+  if (q) fetch(q, { cache: 'no-store' }).then(r => r.json()).then(render).catch(err => showError(q + ' 를 읽지 못했습니다(' + err.message + ')'));
+  else if (embedded) render(embedded);
+  else showError('아직 장면표가 없습니다.');
+})();
+</script>
+</body>
+</html>

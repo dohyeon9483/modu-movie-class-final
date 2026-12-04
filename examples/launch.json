@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "studio",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-I", ".claude/skills/studio/scripts/studio_server.py", "--root", ".", "--port", "8765"],
+      "port": 8765
+    },
+    {
+      "name": "files",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8790", "--bind", "127.0.0.1", "--directory", "."],
+      "port": 8790
+    }
+  ]
+}

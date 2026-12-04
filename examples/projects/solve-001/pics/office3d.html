@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>해결 노트 No.001 — 3D 사무실 장면 보기</title>
+<!-- 보기: http://localhost:8790/projects/solve-001/pics/office3d.html?scene=3 (1~7) · 재생바로 장면 안 움직임 확인.
+     장면 코드는 office3d.js — 시안(index.html)도 같은 파일을 불러 쓴다. -->
+<style>html,body{margin:0;background:#111;color:#ddd;font:14px sans-serif}#v{display:block;height:calc(100vh - 50px);margin:0 auto}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px}</style></head><body>
+<canvas id="v" width="1080" height="1260"></canvas>
+<div class="bar">장면 <select id="n"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select>
+<input id="k" type="range" min="0" max="2.5" step="0.01" value="1.2" style="width:50%"><span id="kt"></span></div>
+<script type="module">
+const s = await (await import("./office3d.js")).create();
+const v = document.getElementById("v").getContext("2d"), n = document.getElementById("n"), k = document.getElementById("k"), kt = document.getElementById("kt");
+const q = new URLSearchParams(location.search); n.value = q.get("scene") || "1"; if (q.get("k")) k.value = q.get("k");
+window.renderScene = (sc, t = +k.value) => { v.drawImage(s.render(+sc, t, 2.2), 0, 0); kt.textContent = (+t).toFixed(2) + "s"; };
+const draw = () => window.renderScene(n.value, +k.value); n.onchange = draw; k.oninput = draw; draw(); window.READY = true;
+</script></body></html>

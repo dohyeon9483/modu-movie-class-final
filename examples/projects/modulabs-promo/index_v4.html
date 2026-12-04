@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>modulabs-promo — 모두의연구소 «모두 + ○○» 시안 v4</title>
+<!--
+  시안 v4 (앞 판: index_v3.html · index_v2.html · index_v1.html). v4 에서 바꾼 것: compare_v3_vs_v4.md
+  v3 메모: 장면표 scenes.json(20장면 · 33초 · 120BPM) 그대로.
+  기준: 좋은 평가를 받은 fable 시안(ref/scene_ref.html)과 typo-beat-lab v3 의 «장치»를 가져오고, 구조 · 문구는 이 영상 것.
+    가져온 장치: 크림 · 검정 + 코랄 한 색, 필름 입자, 박마다 숨 쉬는 펄스(punch), 마스크로 걷히는 띠, 외곽선 반복 줄,
+               박 직전 덮고 박 뒤 걷히는 와이프 · 번쩍, 자간 넓은 작은 영문 라벨 · 진행 막대, 전광판(LED) · 망점 · 입체 · 조각 · 네온 재질,
+               고정 층(장면 이름 · 박 점 4개), 화살 무늬 바탕, 고리선(눈으로 보는 소리).
+  글꼴(역할별): Black Han Sans(한 판 한 낱말) · Gasoek One(«모두» · 쾅 낱말) · Noto Serif KR 900(가치 낱말) · Noto Sans KR(문장)
+               · Anton(숫자 · 영문 대문자) · Yellowtail(영문 필기 강조) · Instrument Serif Italic(영문 슬로건) · Nanum Pen Script(손글씨 메모)
+               · Space Mono(라벨 · 고정 층). 모두 Google Fonts(OFL).
+  사건 시각: cues.js(소리 make_sound.py 와 같은 표). 문구 출처: facts.md(F번호).
+  약속: window.render(t) · window.DURATION · window.READY · window.BEAT · window.SCENES · window.AUDIO
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Black+Han+Sans&family=Gasoek+One&family=Instrument+Serif:ital@0;1&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@500;900&family=Noto+Serif+KR:wght@900&family=Space+Mono:wght@700&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%}
+body{margin:0;background:#101012;color:#ddd;font:14px/1.4 sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;box-sizing:border-box}
+canvas{height:calc(100vh - 110px);aspect-ratio:9/16;background:#000;box-shadow:0 0 0 1px #333}
+.bar{display:flex;gap:10px;align-items:center;width:min(560px,94vw)} input{flex:1} button{padding:6px 14px;font:inherit}
+.note{opacity:.65;font-size:12px;max-width:94vw;text-align:center}
+body.render{padding:0;display:block;background:#000} body.render .bar,body.render .note{display:none} body.render canvas{height:auto;width:1080px;box-shadow:none;display:block}
+</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="bar"><button id="pp">▶ 재생</button><input id="sc" type="range" min="0" max="33" step="0.01" value="0"><span id="tt">0.00</span></div>
+<div class="note" id="note">글꼴을 불러오는 중…</div>
+<script src="cues.js"></script>
+<script>
+const Q = new URLSearchParams(location.search);
+const RENDER = Q.has('render') || navigator.webdriver || window.parent !== window;
+if (RENDER) document.body.classList.add('render');
+const x0 = document.getElementById('c').getContext('2d'); let x = x0;
+const W = 1080, H = 1920, CX = 540, BEAT = .5;
+const K = '#0A0A0D', CREAM = '#F3EFE6', CORAL = '#F7585C', WHITE = '#FFFFFF', CORAL_D = '#D8474B', K2 = '#17171C';
+const KR = 'Black Han Sans', GS = 'Gasoek One', SE = 'Noto Serif KR', NO = 'Noto Sans KR', EN = 'Anton', SC = 'Yellowtail', IS = 'Instrument Serif', HD = 'Nanum Pen Script', MO = 'Space Mono';
+const WT = { [NO]: 900, [SE]: 900, [MO]: 700 };
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+
+// ───────── 도구 ─────────
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
+const eo = k => 1 - Math.pow(1 - k, 3), ei = k => k * k * k, eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const pre = (u, b, d = .14) => ei(seg(u, b - d, b));                                   // b 직전 가속 출발 → b 도착
+const pop = (u, b, amt = .07) => u >= b ? 1 + amt * Math.exp(-(u - b) * 14) * Math.cos((u - b) * 30) : 1;
+const slam = (u, b, from = 1.3) => u < b ? from : lerp(from, 1, eo(seg(u, b, b + .12))); // 박에 크게 → 제자리
+const flash = (u, b, sec = .18) => u >= b ? Math.exp(-(u - b) / sec * 3) : 0;
+const spr = (u, b, amp, f = 32, d = 11) => u < b ? 0 : amp * Math.exp(-(u - b) * d) * Math.sin((u - b) * f);
+const on = (u, b) => u >= b;
+let NOW = 0, FG = WHITE;
+const punch = () => Math.exp(-(((NOW % BEAT) + BEAT) % BEAT) / BEAT * 6);             // 박마다 숨 쉬는 펄스(절대 시각 기준)
+
+const fs = (f, size, w) => f === IS ? `italic 400 ${size}px "${f}"` : `${w || WT[f] || 400} ${size}px "${f}"`;
+function txt(s, X, Y, size, o = {}) {
+  const { f = KR, w, col = WHITE, a = 1, align = 'center', rot = 0, sx = 1, sy = 1, ls = 0, base = 'ink', ref, stroke = 0, riso, shadow, glow = 0 } = o;
+  if (a <= 0 || !s) return;
+  if (shadow) txt(s, X + shadow[0], Y + shadow[1], size, { ...o, shadow: null, riso: null, glow: 0, col: shadow[2] });
+  if (riso) txt(s, X + riso[0], Y + riso[1], size, { ...o, shadow: null, riso: null, glow: 0, col: riso[2], a: a * (riso[3] ?? 1) });
+  x.save(); x.globalAlpha *= a; x.translate(X, Y); x.rotate(rot); x.scale(sx, sy); x.font = fs(f, size, w); x.textAlign = align; x.letterSpacing = ls + 'px';
+  let dy = 0; if (base === 'ink') { x.textBaseline = 'alphabetic'; const m = x.measureText(ref || s); dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; } else x.textBaseline = base;
+  if (glow) { x.shadowColor = col; x.shadowBlur = glow; }
+  if (stroke) { x.lineWidth = stroke; x.lineJoin = 'round'; x.strokeStyle = col; x.strokeText(s, 0, dy); } else { x.fillStyle = col; x.fillText(s, 0, dy); }
+  x.restore();
+}
+function tw(s, size, f = KR, w, ls = 0) { x.save(); x.font = fs(f, size, w); x.letterSpacing = ls + 'px'; const v = x.measureText(s).width; x.restore(); return v; }
+function ink(s, size, f = KR, w) { x.save(); x.font = fs(f, size, w); const m = x.measureText(s); x.restore(); return { asc: m.actualBoundingBoxAscent, desc: m.actualBoundingBoxDescent, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent }; }
+const fit = (s, maxW, f = KR, w, max = 1e9) => Math.min(max, 100 * maxW / Math.max(1, tw(s, 100, f, w)));
+const bg = col => { x.fillStyle = col; x.fillRect(-200, -200, W + 400, H + 400); };
+const box = (X, Y, w, h, col, a = 1) => { if (a <= 0 || w <= 0 || h <= 0) return; x.save(); x.globalAlpha *= a; x.fillStyle = col; x.fillRect(X, Y, w, h); x.restore(); };
+const dot = (X, Y, r) => { x.beginPath(); x.arc(X, Y, Math.max(0, r), 0, 7); x.fill(); };
+function clip(X, Y, w, h, fn) { x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); fn(); x.restore(); }
+const zoomAt = (px, py, s, fn) => { x.save(); x.translate(px, py); x.scale(s, s); x.translate(-px, -py); fn(); x.restore(); };
+function label(s, X, Y, col, a = 1, align = 'left', size = 26) { txt(s, X, Y, size, { f: MO, col, a, align, ls: 6, base: 'alphabetic' }); }
+
+// ───────── 바탕 · 효과 ─────────
+// 화살 무늬(typo-beat-lab S3)
+function chevrons(off, col, lw, gap = 240, dir = 1) {
+  const o = ((off % gap) + gap) % gap; x.save(); x.strokeStyle = col; x.lineWidth = lw; x.lineJoin = 'miter'; x.beginPath();
+  for (let y = -gap * 3 - o * dir; y < H + gap * 3; y += gap) { x.moveTo(-80, y + 520); x.lineTo(CX, y); x.lineTo(W + 80, y + 520); }
+  x.stroke(); x.restore();
+}
+// 고리선 = 눈으로 보는 소리
+function rings(cx, cy, u, b, col, R0 = 160, R1 = 1300, n = 3) {
+  x.save(); x.strokeStyle = col;
+  for (let j = 0; j < n; j++) { const k = (u - b - j * .07) / .7; if (k <= 0 || k >= 1) continue;
+    x.globalAlpha = (1 - k) * .8; x.lineWidth = 2 + 18 * (1 - k); x.beginPath(); x.arc(cx, cy, R0 + (R1 - R0) * eo(k), 0, 7); x.stroke(); }
+  x.restore();
+}
+// 충돌 번쩍: 바깥으로 뻗는 선
+function burst(cx, cy, u, b, col, n = 18, r0 = 160, r1 = 900) {
+  const k = seg(u, b, b + .22); if (u < b || k >= 1) return; x.save(); x.strokeStyle = col; x.lineCap = 'round';
+  for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + hash(j) * .3, ra = r0 + (r1 - r0) * eo(k) * .55, rb = r0 + (r1 - r0) * eo(k) * (.75 + .25 * hash(j + 7));
+    x.globalAlpha = 1 - k; x.lineWidth = 10 * (1 - k) + 2; x.beginPath(); x.moveTo(cx + Math.cos(a) * ra, cy + Math.sin(a) * ra); x.lineTo(cx + Math.cos(a) * rb, cy + Math.sin(a) * rb); x.stroke(); }
+  x.restore();
+}
+// 부서져 튀는 조각
+function debris(cx, cy, u, b, col, n = 16, spread = 1) {
+  const t = u - b; if (t < 0 || t > .6) return; x.save(); x.fillStyle = col;
+  for (let j = 0; j < n; j++) { const side = j % 2 ? 1 : -1, vx = side * (200 + hash(j * 4.1) * 700) * spread, vy = -(200 + hash(j * 2.7) * 700), s = 8 + hash(j * 6.3) * 16;
+    x.globalAlpha = 1 - t / .6; x.save(); x.translate(cx + vx * t, cy + vy * t + 2200 * t * t); x.rotate(t * 12 * side); x.fillRect(-s / 2, -s / 2, s, s); x.restore(); }
+  x.restore();
+}
+// 빠르게 지나가는 줄(속도선)
+function speed(col, a, seed, vertical = false, n = 14) {
+  x.save(); x.fillStyle = col;
+  for (let j = 0; j < n; j++) { const p = hash(j * 3.3 + seed), L = 200 + hash(j * 7.7 + seed) * 700, th = 3 + hash(j + seed) * 6; x.globalAlpha = a * (.4 + .6 * hash(j * 9.1));
+    if (vertical) x.fillRect(p * W, (hash(j * 5.5 + seed) * 1.4 - .2) * H, th, L); else x.fillRect((hash(j * 5.5 + seed) * 1.4 - .2) * W, p * H, L, th); }
+  x.restore();
+}
+// 외곽선 반복 줄(fable 시안의 반복 장치)
+function repeatRows(s, size, f, col, a, rows, y0, gap, drift, sy = 1, stroke = 3) {
+  const w = tw(s, size, f) + 80;
+  for (let r = 0; r < rows; r++) { const dir = r % 2 ? 1 : -1, off = ((dir * drift + r * 137) % w + w) % w;
+    for (let X = -w + off; X < W + w; X += w) txt(s, X, y0 + r * gap, size, { f, col, a, stroke, sy, align: 'left' }); }
+}
+// 손으로 그은 선(조금 흔들림)
+function hand(points, k, col, lw, seed = 1) {
+  if (k <= 0) return; x.save(); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round'; x.beginPath();
+  const N = 40, tot = Math.floor(N * clamp(k));
+  for (let i = 0; i <= tot; i++) { const q = i / N * (points.length - 1), a = Math.floor(q), f = q - a, p0 = points[a], p1 = points[Math.min(points.length - 1, a + 1)];
+    const X = lerp(p0[0], p1[0], f) + (hash(i + seed) - .5) * 6, Y = lerp(p0[1], p1[1], f) + (hash(i * 3 + seed) - .5) * 6; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+  x.stroke(); x.restore();
+}
+
+// 손으로 자른 종이 조각(원점 기준, 가장자리가 삐뚤고 그림자가 진다)
+function scrap(w, h, col, seed, jag = 6) {
+  const pts = [], edge = (ax, ay, bx, by) => { const n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) / 26)), nx = -(by - ay), ny = bx - ax, L = Math.hypot(nx, ny);
+    for (let q = 0; q < n; q++) { const k = q / n, o = (hash(seed + pts.length * 1.37) - .5) * 2 * jag; pts.push([lerp(ax, bx, k) + nx / L * o, lerp(ay, by, k) + ny / L * o]); } };
+  edge(-w / 2, -h / 2, w / 2, -h / 2); edge(w / 2, -h / 2, w / 2, h / 2); edge(w / 2, h / 2, -w / 2, h / 2); edge(-w / 2, h / 2, -w / 2, -h / 2);
+  x.save(); x.beginPath(); pts.forEach((p, q) => q ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.shadowColor = 'rgba(0,0,0,.32)'; x.shadowBlur = 26; x.shadowOffsetY = 14; x.fillStyle = col; x.fill(); x.restore();
+}
+// ───────── 글자를 격자로 읽기(망점 · 전광판 · 줄무늬). 같은 key 는 한 번만 계산 ─────────
+const SMC = {};
+function sample(key, C, draw) {
+  if (SMC[key]) return SMC[key];
+  const cols = Math.ceil(W / C), rows = Math.ceil(H / C), o = document.createElement('canvas'); o.width = cols; o.height = rows;
+  const q = o.getContext('2d', { willReadFrequently: true }); q.scale(1 / C, 1 / C); q.fillStyle = '#fff'; draw(q);
+  const d = q.getImageData(0, 0, cols, rows).data, g = new Float32Array(cols * rows); for (let i = 0; i < g.length; i++) g[i] = d[i * 4 + 3] / 255;
+  return SMC[key] = { g, cols, rows, C };
+}
+const glyphDraw = (s, cx, cy, size, f = KR, w, sy = 1) => q => { q.save(); q.font = fs(f, size, w); q.textAlign = 'center'; q.textBaseline = 'alphabetic';
+  const m = q.measureText(s); q.translate(cx, cy); q.scale(1, sy); q.fillText(s, 0, (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); q.restore(); };
+function marks(G, col, rf, o = {}) {
+  const { glow = 0, a = 1, shape = 'dot' } = o, { g, cols, rows, C } = G;
+  x.save(); x.globalAlpha *= a; x.fillStyle = col; if (glow) { x.shadowColor = col; x.shadowBlur = glow; } x.beginPath();
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const X = (c + .5) * C, Y = (r + .5) * C, R = rf(g[r * cols + c], c, r, X, Y);
+    if (R > .3) { if (shape === 'dot') { x.moveTo(X + R, Y); x.arc(X, Y, R, 0, 6.2832); } else x.rect(X - R, Y - R * .55, 2 * R, R * 1.1); } }
+  x.fill(); x.restore();
+}
+// 전광판 글줄(가로로 흐르는 LED) — 점 격자에 글자를 찍는다
+const LEDC = {};
+function ledGrid(s, rows, f = KR) { const key = s + '|' + rows + '|' + f; if (LEDC[key]) return LEDC[key];
+  const o = document.createElement('canvas'), q = o.getContext('2d', { willReadFrequently: true }); q.font = fs(f, rows); const m = q.measureText(s), sz = rows * (rows - 2) / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent);
+  q.font = fs(f, sz); const m2 = q.measureText(s), w = Math.ceil(m2.width) + 4; o.width = w; o.height = rows; q.font = fs(f, sz); q.fillStyle = '#fff'; q.textBaseline = 'alphabetic'; q.fillText(s, 2, rows - 1 - m2.actualBoundingBoxDescent);
+  const d = q.getImageData(0, 0, w, rows).data, g = new Uint8Array(w * rows); for (let i = 0; i < w * rows; i++) g[i] = d[i * 4 + 3] > 110 ? 1 : 0; return LEDC[key] = { g, w, rows }; }
+function ledStrip(s, X0, Y0, D, cols, off, col, dimCol, glow = 14, f = KR, rows = 16) {
+  const G = ledGrid(s, rows, f), { g, w } = G, R = D * .38, isOn = (r, c) => { const sc2 = ((c + off) % w + w) % w; return g[r * w + sc2]; };
+  x.save(); x.fillStyle = dimCol; x.beginPath(); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (!isOn(r, c)) { const X = X0 + c * D + D / 2, Y = Y0 + r * D + D / 2; x.moveTo(X + R, Y); x.arc(X, Y, R, 0, 7); } x.fill();
+  x.fillStyle = col; x.shadowColor = col; x.shadowBlur = glow; x.beginPath(); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (isOn(r, c)) { const X = X0 + c * D + D / 2, Y = Y0 + r * D + D / 2; x.moveTo(X + R, Y); x.arc(X, Y, R, 0, 7); } x.fill(); x.restore();
+}
+
+// ───────── 슬롯: «모두»(Gasoek, 화면 폭 가득) + 코랄 띠 안에서 굴러 와 박에 멈추는 이름(Black Han Sans) ─────────
+const SLOT = ['', '의 연구실', '모임', '팝', '레터', '콘 2026', '의연구소'];
+const TAG = ['', 'LAB  ·  모두의 연구실', 'MOMOS  ·  모두모임', 'MODUPOP  ·  AI/SW 세미나', 'MODULETTER  ·  매주 월요일', 'MODUCON 2026  ·  DEEPER IN AI', 'MODULABS'];
+const BAND = { Y: 860, h: 800 }, BCY = BAND.Y + BAND.h / 2;
+let SHADE = null;
+function moduBig(col, s = 1, riso = null) { txt('모두', CX, 470, fit('모두', 960, GS) * s, { f: GS, col, sy: 1.04, riso }); }
+function slotFrame(u, i, { from, to, land = .5, roll = .3, spin = 0 }) {
+  FG = K; bg(CREAM);
+  // 왼쪽 눈금자 — 띠 위에 «쌓인 이름» 수만큼 코랄
+  for (let k = 0; k < 6; k++) box(40, 300 + k * 64, k < to ? 54 : 26, 8, k < to ? CORAL : rgba(K, .25));
+  label(`${String(to).padStart(2, '0')} / 06`, 1040, 120 + 190, K, .7, 'right');
+  const hot = u >= land && u < land + .16;
+  moduBig(K, (1 + .03 * punch()) * pop(u, land, .04), hot ? [10, 8, CORAL] : null);
+  const n = SLOT.length, k = eo(seg(u, land - roll, land)), pos = lerp(from, to + spin * n, k), moving = u > land - roll && u < land;
+  const sq = 1 + spr(u, land, .05), bh = BAND.h * sq, by = BCY - bh / 2;
+  box(0, by, W, bh, CORAL);
+  clip(0, by, W, bh, () => {
+    chevrons(pos * 420, rgba(K, .07), 60, 240); chevrons(pos * 420 + 120, rgba(CREAM, .1), 6, 240);
+    if (moving) speed(CREAM, .35, Math.floor(u * 30), true, 16);
+    const SP = BAND.h * .82;
+    for (let j = Math.floor(pos) - 1; j <= Math.floor(pos) + 2; j++) {
+      const word = SLOT[((j % n) + n) % n]; if (!word) continue;
+      const d = j - pos, size = fit(word, 960, KR, null, 560), near = Math.abs(d) < .5, sc = near ? pop(u, land, .08) : 1, Y = BCY + d * SP;
+      if (moving) for (let g = 1; g <= 4; g++) txt(word, CX, Y - g * 64, size, { col: CREAM, a: .1, sy: 1.15 });
+      txt(word, CX, Y, size * sc, { col: CREAM, sy: 1.15, riso: near && hot ? [-9, 7, K, .35] : null });
+      label(String(((j % n) + n) % n).padStart(2, '0'), 1050, Y + 10, CREAM, .55, 'right', 24);
+    }
+    // 원통 그늘(릴)
+    if (!SHADE) { SHADE = [x.createLinearGradient(0, 0, 0, 200), x.createLinearGradient(0, 0, 0, 200)]; SHADE[0].addColorStop(0, 'rgba(10,10,13,.38)'); SHADE[0].addColorStop(1, 'rgba(10,10,13,0)'); SHADE[1].addColorStop(0, 'rgba(10,10,13,0)'); SHADE[1].addColorStop(1, 'rgba(10,10,13,.38)'); }
+    x.save(); x.translate(0, by); x.fillStyle = SHADE[0]; x.fillRect(0, 0, W, 200); x.restore();
+    x.save(); x.translate(0, by + bh - 200); x.fillStyle = SHADE[1]; x.fillRect(0, 0, W, 200); x.restore();
+    // 눈금(릴 가장자리)
+    const o = ((pos * SP) % 40 + 40) % 40; x.fillStyle = rgba(CREAM, .45); for (let y = by - 40 + o; y < by + bh; y += 40) x.fillRect(0, y, (Math.round((y - o) / 40) % 4 === 0) ? 34 : 16, 4);
+    box(0, by, W, bh, WHITE, .55 * flash(u, land, .12));
+  });
+  rings(CX, BCY, u, land, rgba(CORAL, .9), 420, 1200, 2);
+  if (u >= land && TAG[to]) { const k2 = eo(seg(u, land, land + .16)), tg = TAG[to], wd = tw(tg, 30, MO, null, 6) + 60;
+    box(0, BAND.Y + BAND.h + 34, wd * k2, 64, K); clip(0, BAND.Y + BAND.h + 34, wd * k2, 64, () => label(tg, 30, BAND.Y + BAND.h + 78, CREAM, 1, 'left', 30)); }
+}
+
+// ───────── 장면 ─────────
+const SCN = [
+  // 1 · 0–1.5 · 연구하고 싶은 / 주제가 / 있다면,  — 한 박에 한 줄, 마스크 안에서 밀려 올라옴 + 외곽선 잔상, 아래 전광판 띠
+  { f(u, i) {
+    FG = CREAM; bg(K);
+    ledStrip('누구나 LAB을 만들고 참여할 수 있어요  ·  ', 0, 1690, 12, 90, Math.floor(NOW * 30), CORAL, 'rgba(247,88,92,.12)', 12, NO);
+    const L = [['연구하고 싶은', 440, KR, 960, 1.25, CREAM], ['주제가', 880, GS, 980, 1.25, CREAM], ['있다면,', 1340, SE, 900, 1.15, CORAL]];
+    L.forEach(([s, y, f, mw, sy, col], j) => { const b = j * BEAT, size = fit(s, mw, f), h = ink(s, size, f).h * sy;
+      if (u < b - .12) return; const k = j ? pre(u, b, .12) : eo(seg(u, 0, .1));
+      if (u >= b) for (const g of [1, 2]) txt(s, CX + g * 14 * (1 - seg(u, b, b + .3)), y + g * 14 * (1 - seg(u, b, b + .3)), size, { f, col: rgba(col === CORAL ? CORAL : CREAM, .35), stroke: 3, sy, a: 1 - seg(u, b, b + .3) });
+      clip(0, y - h / 2 - 30, W, h + 60, () => txt(s, CX, y + (1 - k) * (h + 60), size * pop(u, b, .05), { f, col, sy }));
+      label(`${String(j + 1).padStart(2, '0')}`, 40, y + 12, CORAL, .9 * (j === Math.min(2, Math.floor(u / BEAT)) ? 1 : .35)); });
+    hand([[140, 1500], [520, 1488], [940, 1496]], pre(u, 1.25, .2) + (u > 1.25 ? 1 : 0), CORAL, 16, 3);
+    if (u >= 1.0 && Math.floor(u / .125) % 2 === 0) box(980, 1250, 18, 180, CORAL);
+  } },
+  // 2 · 1.5–2.5 · 누구나 — 코랄 판, 세로로 늘인 Gasoek 이 화면을 꽉 → 반 박에 접히며 외곽선 반복 줄로 번짐
+  { f(u, i) {
+    FG = CREAM; bg(CORAL);
+    rings(CX, 960, u, 0, rgba(CREAM, .7), 300, 1400, 3);
+    const size = fit('누구나', 1000, GS);
+    if (on(u, .5)) repeatRows('누구나', size * .62, GS, CREAM, .4, 9, 160, 230, NOW * 160, 1);
+    const sy = on(u, .5) ? lerp(2.3, .9, eo(seg(u, .5, .62))) : 2.3;
+    txt('누구나', CX, 960, size * slam(u, 0, 1.5) * pop(u, .5, .04), { f: GS, col: CREAM, sy, riso: u < .14 ? [14, 10, K, .5] : null });
+    debris(CX, 960, u, 0, CREAM, 18);
+    txt('누구나 LAB을 만들고 참여할 수 있어요.', CX, 1720, 44, { f: NO, w: 500, col: CREAM, a: seg(u, .5, .6) });
+  } },
+  // 3 · 2.5–3.5 · 누구나 → 모두 (가로로 접히며 잔상) → 화살 무늬 코랄 띠가 아래에서 열림
+  { f(u, i) {
+    FG = K; bg(CREAM);
+    const fold = ei(seg(u, .3, .5)), size = fit('누구나', 1000, GS);
+    if (u < .5) { for (const g of [3, 2, 1]) { const f2 = ei(seg(u - g * .03, .3, .5)); txt('누구나', CX, lerp(960, 470, f2), size, { f: GS, col: K, sy: lerp(1.5, 1.04, f2), sx: lerp(1, .55, f2), stroke: 3, a: .25 }); }
+      txt('누구나', CX, lerp(960, 470, fold), size, { f: GS, col: K, sy: lerp(1.5, 1.04, fold), sx: lerp(1, .55, fold) }); }
+    else moduBig(K, pop(u, .5, .06), u < .66 ? [10, 8, CORAL] : null);
+    if (u >= .5) repeatRows('모두', 330, GS, K, .22 * seg(u, .5, .56), 3, 1080, 350, NOW * 260, 1, 3);
+    const kb = pre(u, .75, .2);
+    if (kb > 0) { const bh = BAND.h * kb, by = BAND.Y + BAND.h - bh; box(0, by, W, bh, CORAL); clip(0, by, W, bh, () => chevrons(NOW * 600, rgba(K, .08), 60)); }
+    if (u >= .75) { if (Math.floor((u - .75) / .125) % 2 === 0) box(CX - 30, BCY - 210, 60, 420, CREAM); label('SLOT  00 / 06', 30, BAND.Y + BAND.h + 78, K, .8); }
+  } },
+  // 4 · 3.5–5.5 · 모두의 연구실 → (컷) 지원 셋이 한 글자씩 찍히고 지난 줄은 외곽선
+  { f(u, i) {
+    if (u < 1) return slotFrame(u, i, { from: 0, to: 1 });
+    FG = CREAM; bg(K);
+    txt('LAB', CX, 520, fit('LAB', 1100, EN), { f: EN, col: rgba(CORAL, .1), sy: 1.6 });
+    const R = [[['공간 ', CREAM], ['무료', CORAL], [' 지원', CREAM]], [['GPU ', CREAM], ['무료', CORAL], [' 지원', CREAM]], [['논문 ', CREAM], ['지원 제도', CORAL]]];
+    R.forEach((ps, j) => { const b = 1 + j * .25; if (u < b) return; const s = ps.map(p => p[0]).join(''), size = fit(s, 960, KR), cur = j === Math.min(2, Math.floor((u - 1) / .25)) && u < 1.75;
+      const n = Math.ceil(seg(u, b, b + .2) * s.length), y = 640 + j * 300; let X = CX - tw(s, size) / 2, left = n;
+      for (const [p, col] of ps) { const sub = p.slice(0, Math.max(0, left)); left -= p.length;
+        txt(sub, X, y, size, { col: cur || u >= 1.75 ? col : rgba(CREAM, .5), stroke: cur || u >= 1.75 ? 0 : 3, align: 'left', sy: 1.2 }); X += tw(p, size); }
+      label(`0${j + 1}`, 40, y - 110, CORAL, .9); box(40, y + 118, 1000 * eo(seg(u, b, b + .2)), 4, rgba(CREAM, .25)); });
+    if (u >= 1.62) { const bw = W * Math.pow(seg(u, 1.62, 1.75), 2); box(0, 1560, bw, 130, CREAM); clip(0, 1560, bw, 130, () => txt('함께하는 모두의 연구실, LAB', CX, 1625, 58, { f: NO, col: K, ls: 2 })); }
+  } },
+  // 5 · 5.5–7 · 하고 싶은 연구를 / 자유롭게(흩어진 글자가 모임, 잔상) / 하는, / 굵은 테두리가 닫히며 «안전한 실험실»
+  { f(u, i) {
+    FG = K; bg(CREAM);
+    txt('하고 싶은 연구를', CX, 300, fit('하고 싶은 연구를', 960, KR) * slam(u, 0, 1.15), { col: K, sy: 1.15 });
+    const word = '자유롭게', size = fit(word, 1000, SE), wAll = tw(word, size, SE);
+    const pos = (j, uu) => { const k = pre(uu, .5, .34), ang = hash(j + 2) * Math.PI * 2, X0 = CX - wAll / 2 + tw(word.slice(0, j), size, SE) + tw(word[j], size, SE) / 2;
+      return [X0 + Math.cos(ang) * 900 * (1 - k), 700 + Math.sin(ang) * 900 * (1 - k), (1 - k) * (hash(j + 7) - .5) * 3, k]; };
+    [...word].forEach((ch, j) => { for (const g of [3, 2, 1]) { const [X, Y, r, k] = pos(j, u - g * .035); if (k > 0 && k < 1) txt(ch, X, Y, size, { f: SE, col: CORAL, sy: 1.4, rot: r, a: .18 }); }
+      const [X, Y, r, k] = pos(j, u); if (k > 0) txt(ch, X, Y + (u > .5 ? Math.sin(NOW * 6 + j) * 6 : 0), size * pop(u, .5, .05), { f: SE, col: CORAL, sy: 1.4, rot: r }); });
+    if (on(u, .75)) txt('하는,', CX, 1000, 110 * slam(u, .75, 1.2), { f: NO, col: K });
+    const k = pre(u, 1, .28), bx = 60, by = 1130, bw = 960, bh = 600; let rem = 2 * (bw + bh) * k;
+    const sq = 1 + spr(u, 1, .03), P = [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh], [bx, by]];
+    zoomAt(CX, by + bh / 2, sq, () => {
+      x.save(); x.strokeStyle = K; x.lineWidth = 44; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(...P[0]);
+      for (let j = 1; j < P.length && rem > 0; j++) { const [px, py] = P[j - 1], [ax, ay] = P[j], len = Math.hypot(ax - px, ay - py), kk = Math.min(1, rem / len); x.lineTo(lerp(px, ax, kk), lerp(py, ay, kk)); rem -= len; }
+      if (k >= 1) x.closePath(); x.stroke(); x.restore();
+      if (on(u, 1)) { txt('안전한', CX, 1290, 110 * pop(u, 1, .06), { f: NO, col: K }); txt('실험실', CX, 1530, fit('실험실', 760, KR) * slam(u, 1, 1.25), { col: K, sy: 1.1 }); }
+    });
+    if (on(u, 1.1)) { label('SAFE', bx, by - 22, K, .7); label('LAB', bx + bw, by + bh + 50, K, .7, 'right'); }
+  } },
+  // 6 · 7–8.5 · 모두모임 → (컷) 스터디 · 북클럽 · 챌린지! 딱지가 쾅쾅 붙음(그림자 · 테이프 · 조각)
+  { f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 1, to: 2 });
+    FG = K; bg(CREAM);
+    repeatRows('모두모임', 150, KR, K, .1, 9, 180, 200, NOW * 120, 1, 2);
+    [['스터디', K, -.08, 560], ['북클럽', K, .06, 980], ['챌린지!', CORAL, -.04, 1420]].forEach(([s, col, r, y], j) => {
+      const b = .75 + j * .25; if (!on(u, b)) return; const sc = slam(u, b, 1.7);
+      x.save(); x.translate(CX + (j - 1) * 30, y); x.rotate(r + spr(u, b, .05)); x.scale(sc, sc);
+      scrap(940, 360, col, j * 7.3 + 1);
+      x.save(); x.translate(-430, -176); x.rotate(-.5); box(-70, -24, 180, 52, 'rgba(244,200,70,.88)'); x.restore(); x.save(); x.translate(430, 176); x.rotate(-.42); box(-90, -24, 170, 52, 'rgba(244,200,70,.88)'); x.restore();
+      txt(s, 0, 0, fit(s, 800, KR), { col: CREAM, sy: 1.15 }); x.restore();
+      debris(CX, y, u, b, j === 2 ? CORAL : K, 12, .8); });
+    label('MOMOS  ·  함께 성장하는 즐거움', 30, 1800, K, .7);
+  } },
+  // 7 · 8.5–10 · 실제 모임 이름이 전광판 벽으로 흐르다 → 코랄 판이 덮으며 «어떤 주제든 / 환영!»
+  { f(u, i) {
+    FG = CREAM; bg('#070608');
+    const names = ['CUDA Learning Group', 'Agent Memory Club', 'Vibe & Build', 'RSI 에이전트 스터디', '인실리코 실습모임', 'ADP 코드 아카이브'];
+    const run = (1 - Math.pow(1 - clamp(u / .75), 2)) * 360;
+    names.forEach((s, j) => ledStrip(s + '   ·   ', 0, 150 + j * 285, 13, 84, Math.floor((j % 2 ? -1 : 1) * run + j * 23), j === 2 ? CORAL : CREAM, j === 2 ? 'rgba(247,88,92,.1)' : 'rgba(243,239,230,.07)', 12, /[가-힣]/.test(s) ? NO : EN, 18));
+    const k = pre(u, .75, .12);
+    box(0, 960 - 560 * k, W, 1120 * k, CORAL);
+    if (on(u, .75)) { burst(CX, 960, u, .75, CREAM); txt('어떤 주제든', CX, 720, fit('어떤 주제든', 960, KR) * slam(u, .75, 1.15), { col: CREAM, sy: 1.2 }); }
+    if (on(u, 1)) txt('환영!', CX, 1170, fit('환영!', 900, GS) * slam(u, 1, 1.4), { f: GS, col: K, sy: 1.1, riso: u < 1.16 ? [12, 9, CREAM, .6] : null });
+    if (on(u, 1.25)) txt('함께 배우고 나누는 열린 모임', CX, 1440, 50, { f: HD, col: K, a: seg(u, 1.25, 1.35), ref: '함' });
+    label('MOMOS  ·  2026.12.01 목록', 30, 1830, CREAM, .5);
+  } },
+  // 8 · 10–11.5 · 모두팝 → (컷) 가운데 «지식»에서 선이 뻗어 사방으로 퍼짐(공유) → «노하우»
+  { f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 2, to: 3 });
+    FG = K; bg(CREAM);
+    { const wk = seg(u, .75, .9); x.fillStyle = rgba(K, .14); x.beginPath(); for (let yy = 30; yy < H; yy += 60) for (let xx = 30; xx < W; xx += 60) { const r = (2.5 + 11 * Math.max(0, Math.sin(Math.hypot(xx - CX, yy - 880) / 95 - NOW * 9))) * wk; x.moveTo(xx + r, yy); x.arc(xx, yy, r, 0, 7); } x.fill(); }
+    const C0 = [CX, 880], L1 = [0, 1, 2, 3].map(k => { const a = Math.PI / 4 + k * Math.PI / 2; return [CX + Math.cos(a) * 360, 880 + Math.sin(a) * 520]; });
+    const L2 = [...Array(8)].map((_, k) => { const a = Math.PI / 8 + k * Math.PI / 4; return [CX + Math.cos(a) * 460, 880 + Math.sin(a) * 700]; });
+    const edge = (P, b, col, lw) => P.forEach((p, k) => { const kk = eo(seg(u, b + k * .02, b + .14 + k * .02)); if (kk <= 0) return;
+      x.save(); x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(...C0); x.lineTo(lerp(C0[0], p[0], kk), lerp(C0[1], p[1], kk)); x.stroke(); x.restore(); x.fillStyle = col; dot(lerp(C0[0], p[0], kk), lerp(C0[1], p[1], kk), 10); });
+    if (on(u, 1.25)) { edge(L2, 1.25, rgba(CORAL, .8), 4); L2.forEach(([X, Y], k) => txt('노하우', X, Y - 56, 64, { f: SE, col: CORAL, a: seg(u, 1.3 + k * .02, 1.38 + k * .02) })); }
+    if (on(u, 1)) { edge(L1, 1, rgba(K, .6), 6); L1.forEach(([X, Y], k) => txt('지식', X, Y - 70, 110, { f: SE, col: K, stroke: 3, a: seg(u, 1.05 + k * .02, 1.12 + k * .02) })); }
+    const word = u < 1.25 ? '지식' : '노하우', b = u < 1.25 ? .75 : 1.25;
+    box(C0[0] - 300, C0[1] - 170, 600, 340, CREAM);
+    txt(word, ...C0, fit(word, 520, SE) * slam(u, b, 1.25) * (1 + .02 * punch()), { f: SE, col: u < 1.25 ? K : CORAL, sy: 1.1 });
+    rings(...C0, u, b, rgba(K, .3), 200, 900, 2);
+    if (on(u, 1.25)) { const bw = W * Math.pow(seg(u, 1.25, 1.35), .5); box(0, 1690, bw, 140, K); clip(0, 1690, bw, 140, () => txt('지식과 노하우를 공유하는 세미나', CX, 1760, 54, { f: NO, col: CREAM })); }
+  } },
+  // 9 · 11.5–13 · 모두레터 → (컷) 거대한 요일 한 칸이 16분마다 굴러 넘어가다 «월» 에서 코랄로 멈춤
+  { f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 3, to: 4 });
+    const days = '월화수목금토일', seq = [3, 4, 5, 6, 0], step = Math.min(4, Math.floor((u - .75) / .125)), hit = u >= 1.25, idx = seq[step];
+    FG = CREAM; bg(hit ? CORAL : K);
+    const size = fit('월', 760, KR), v = (u - .75) - step * .125, roll = hit ? 1 : eo(clamp(v / .07)), hh = ink('월', size).h * 1.15 + 120;
+    clip(60, 220, 960, 1220, () => { box(60, 220, 960, 1220, hit ? CORAL_D : K2);
+      if (step > 0 && roll < 1) txt(days[seq[step - 1]], CX, 830 - roll * hh, size, { col: CREAM, sy: 1.15 });
+      txt(days[idx], CX, 830 + (1 - roll) * hh, size * (hit ? slam(u, 1.25, 1.2) : 1), { col: CREAM, sy: 1.15 });
+      box(60, 822, 960, 6, hit ? CORAL : K); });
+    [...days].forEach((d, j) => { const X = 120 + j * 140, onj = j === idx; box(X - 56, 1500, 112, 112, onj ? (hit ? K : CORAL) : 'rgba(255,255,255,.06)'); txt(d, X, 1556, 60, { col: CREAM, a: onj ? 1 : .45 }); });
+    rings(CX, 830, u, 1.25, rgba(CREAM, .7), 300, 1200);
+    if (hit) txt('매주 월요일', CX, 1720, fit('매주 월요일', 640, KR) * slam(u, 1.25, 1.2), { col: K });
+    label('MODULETTER', 30, 1850, CREAM, .6);
+  } },
+  // 10 · 13–14.5 · 모두콘 2026 → (컷) 햇살 바탕 위로 기울어진 티켓이 튀어 오름
+  { f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 4, to: 5 });
+    FG = K; bg(CREAM);
+    x.save(); x.translate(CX, 980); x.rotate(NOW * .25); x.fillStyle = rgba(CORAL, .13); for (let k = 0; k < 18; k++) { x.rotate(Math.PI / 9); x.beginPath(); x.moveTo(0, 0); x.lineTo(1600, -140); x.lineTo(1600, 140); x.fill(); } x.restore();
+    const k = pre(u, 1, .22); x.save(); x.translate(CX, lerp(2700, 960, k) - spr(u, 1, 40)); x.rotate(-.07 + spr(u, 1, .04));
+    box(-480 + 20, -760 + 20, 960, 1520, rgba(K, .25)); box(-480, -760, 960, 1520, K);
+    label('MODUCON 2026', -420, -660, CREAM, .8);
+    txt('Deeper', 0, -470, fit('Deeper', 820, SC), { f: SC, col: CORAL, rot: -.06 });
+    txt('in AI', 30, -230, fit('in AI', 600, SC), { f: SC, col: CORAL, rot: -.06 });
+    x.save(); x.setLineDash([22, 18]); x.strokeStyle = 'rgba(243,239,230,.5)'; x.lineWidth = 5; x.beginPath(); x.moveTo(-440, 0); x.lineTo(440, 0); x.stroke(); x.restore();
+    for (const sx of [-480, 480]) { x.fillStyle = CREAM; dot(sx, 0, 44); }
+    if (on(u, 1.25)) { txt('12.12', -60, 220, 230, { f: EN, col: CREAM, sy: 1.1 }); txt('(토)', 330, 250, 80, { f: NO, col: CREAM }); txt('10:00–18:00', 0, 430, 90, { f: EN, col: CREAM }); txt('이화여대 ECC · 선착순무료', 0, 580, 56, { f: NO, w: 500, col: CREAM }); }
+    for (let b2 = 0; b2 < 30; b2++) box(-420 + b2 * 28, 660, hash(b2) > .5 ? 14 : 6, 60, rgba(CREAM, .5));
+    x.restore();
+  } },
+  // 11 · 14.5–16.5 · 경 · 쟁이 부딪힘(속도선 · 조각 · 흔들림) → 코랄 사선 → 이 아닌 → 판이 뒤집혀 «상생 / 의 힘»
+  { f(u, i) {
+    if (u < 1.5) {
+      FG = CREAM; bg(K);
+      const k = pre(u, .5, .32), sh = on(u, .5) ? Math.sin(u * 90) * 22 * Math.exp(-(u - .5) * 10) : 0, size = 560;
+      if (u < .5) speed(CREAM, .25 * k, Math.floor(u * 30), false, 18);
+      for (const g of [2, 1]) { const kk = pre(u - g * .03, .5, .32); if (kk > 0 && kk < 1) { txt('경', lerp(-400, 290, kk), 900, size, { f: GS, col: CREAM, sy: 1.5, a: .15 }); txt('쟁', lerp(1480, 790, kk), 900, size, { f: GS, col: CREAM, sy: 1.5, a: .15 }); } }
+      txt('경', lerp(-400, 290, k) + sh, 900, size, { f: GS, col: CREAM, sy: 1.5, rot: (1 - k) * -.4 });
+      txt('쟁', lerp(1480, 790, k) - sh, 900, size, { f: GS, col: CREAM, sy: 1.5, rot: (1 - k) * .4 });
+      burst(CX, 900, u, .5, CORAL, 22, 120, 1100); debris(CX, 900, u, .5, CREAM, 22, 1.2);
+      const ks = pre(u, 1, .16); x.save(); x.translate(CX, 900); x.rotate(-.12); box(-580, -40, 1160 * ks, 80, CORAL); x.restore();
+      if (on(u, 1)) { box(0, 1500, W, 230, CREAM); txt('이 아닌', CX, 1615, 140 * slam(u, 1, 1.2), { col: K }); }
+      return;
+    }
+    FG = K; bg(CREAM);
+    ['상', '생'].forEach((ch, j) => { txt(ch, 290 + j * 500, 760, 520 * slam(u, 1.5, 1.35) * (1 + .015 * punch()), { f: SE, col: K, sy: 1.3 }); });
+    rings(CX, 760, u, 1.5, rgba(K, .25), 300, 1300);
+    if (on(u, 1.75)) { box(0, 1180, W, 560 * eo(seg(u, 1.62, 1.75)), CORAL); txt('의 힘', CX, 1450, fit('의 힘', 820, SE) * slam(u, 1.75, 1.3), { f: SE, col: CREAM, sy: 1.15 }); }
+    txt('모두의연구소는 “경쟁이 아닌 상생의 힘” 을 믿습니다.', CX, 1810, 38, { f: NO, w: 500, col: K, a: seg(u, 1.75, 1.85) * .8 });
+  } },
+  // 12 · 16.5–18 · 거꾸로(뒤집힌 채 잔상을 남기며 반 바퀴) → 학습 → 국내 최초 · 2017 / Flipped School
+  { f(u, i) {
+    const flipped = u < .5; FG = flipped ? CREAM : K; bg(flipped ? K : CREAM);
+    x.save(); x.strokeStyle = flipped ? rgba(CREAM, .12) : rgba(K, .1); x.lineWidth = 3; for (let k = 1; k < 7; k++) { x.beginPath(); x.arc(CX, 560, 120 * k, NOW * (k % 2 ? 1 : -1) * .8, NOW * (k % 2 ? 1 : -1) * .8 + Math.PI * 1.4); x.stroke(); } x.restore();
+    const size = fit('거꾸로', 980, GS);
+    for (const g of [3, 2, 1]) { const r = Math.PI * (1 - pre(u - g * .04, .5, .32)); if (r > 0 && r < Math.PI) txt('거꾸로', CX, 560, size, { f: GS, col: CORAL, rot: r, sy: 1.25, a: .15 }); }
+    txt('거꾸로', CX, 560, size * pop(u, .5, .05), { f: GS, col: CORAL, rot: Math.PI * (1 - pre(u, .5, .32)), sy: 1.25 });
+    if (on(u, .75)) txt('학습', CX, 1060, fit('학습', 880, KR) * slam(u, .75, 1.3), { col: K, sy: 1.15 });
+    if (on(u, 1)) { const bw = W * Math.pow(seg(u, .9, 1), 2); box(0, 1430, bw, 330, K); clip(0, 1430, bw, 330, () => { txt('국내 최초 · 2017', CX, 1530, 90, { col: CREAM }); }); }
+    if (on(u, 1.25)) { txt('Flipped School', CX + 60, 1660, 96, { f: IS, col: CORAL }); txt('풀잎스쿨', 180, 1660, 46, { f: NO, col: CREAM }); }
+  } },
+  // 13 · 18–19.5 · 논문 줄글 → 접혀 코랄 덩어리 → «내가 만든 / 결과물»(결과물은 망점 인쇄)
+  { f(u, i) {
+    FG = K; bg(CREAM);
+    const kc = pre(u, 1, .28);
+    // 논문 한 쪽(제목 · 저자 · 초록 · 두 단 · 그림 칸). 초록 줄에 형광펜이 지나가고, 1박에 모든 줄이 코랄 덩어리로 접힌다
+    if (kc < .6) { x.save(); x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 40; x.shadowOffsetY = 18; x.globalAlpha = 1 - kc / .6; x.fillStyle = '#FCFAF4'; x.fillRect(40, 210, 1000, 1500); x.restore(); }
+    const PL = [[90, 280, 820, 40, 0], [90, 338, 600, 40, 0], [90, 420, 380, 14, 1]];
+    for (let j = 0; j < 8; j++) PL.push([150, 500 + j * 34, j === 7 ? 420 : 780, 13, 2, j]);
+    for (let c = 0; c < 2; c++) for (let r = 0; r < 26; r++) { if (c === 1 && r >= 3 && r < 13) continue; PL.push([90 + c * 470, 810 + r * 33, (r % 7 === 6 ? 250 : 430), 12, 3]); }
+    PL.forEach(([X, Y, w0, h0, kind, aj], j) => { const b = j * .006; if (!on(u, b)) return;
+      if (kind === 2 && kc < .5) box(X - 8, Y - 10, (w0 + 16) * eo(seg(u, .12 + aj * .04, .2 + aj * .04)), 30, rgba(CORAL, .4));
+      box(lerp(X, 0, kc), lerp(Y, 900 + (j / PL.length) * 1000, kc), lerp(w0, W, kc), lerp(h0, 26, kc), kc > .5 ? CORAL : rgba(K, kind === 0 ? .85 : kind === 1 ? .5 : .3)); });
+    if (kc < .5) { x.save(); x.globalAlpha = 1 - kc * 2; x.strokeStyle = rgba(K, .5); x.lineWidth = 4; x.strokeRect(560, 905, 430, 320); x.strokeStyle = CORAL; x.lineWidth = 7; x.beginPath(); for (let q = 0; q <= 20; q++) { const px = 590 + q * 18.5, py = 1190 - 230 * Math.pow(q / 20, 2.2) * seg(u, .15, .45) - 12 * Math.sin(q * 1.3); q ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); x.restore(); label('FIG. 1', 560, 1262, K, .6 * (1 - kc * 2), 'left', 20); label('ABSTRACT', 150, 478, K, .6 * (1 - kc * 2), 'left', 18); }
+    if (u >= .5 && u < 1) { box(0, 760, W, 400, K); txt('논문 속', CX, 870, 120, { col: CREAM }); txt('AI 기술이,', CX, 1030, fit('AI 기술이,', 900, KR) * .75 * slam(u, .5, 1.15), { col: CREAM }); }
+    if (on(u, 1)) {
+      box(0, 0, W, 900, CREAM); txt('논문 속 AI 기술이,', CX, 300, fit('논문 속 AI 기술이,', 960, KR), { col: K, sy: 1.1 });
+      txt('내가 만든', CX, 640, fit('내가 만든', 900, SE) * pop(u, 1, .06), { f: SE, col: K, sy: 1.1 });
+      txt('24주 후', 850, 120 + 340, 64, { f: HD, col: CORAL, rot: -.08, a: seg(u, 1.05, 1.15) });
+      hand([[730, 470], [770, 395], [930, 395], [975, 470], [920, 520], [760, 515], [728, 470]], seg(u, 1.05, 1.25), CORAL, 6, 9);
+      const G = sample('res', 22, glyphDraw('결과물', CX, 1300, fit('결과물', 980, KR), KR, null, 1.2));
+      marks(G, CREAM, (v, c, r, X, Y) => v > .02 ? (2 + 10 * Math.pow(v, .8)) * (1 + .15 * Math.sin(Math.hypot(X - CX, Y - 1300) / 70 - NOW * 8)) * seg(u, 1, 1.12) : 0);
+    }
+    if (on(u, 1.25)) { txt('이 됩니다.', CX, 1730, 96, { f: SE, col: K }); label('AIFFEL  ·  AI 리서처', 30, 1850, K, .7); }
+  } },
+  // 14 · 19.5–21.5 · 학회 이름이 16분마다 화면 폭 가득 — 매번 다른 재질(전광판 · 망점 · 입체 · 조각 · 네온 · 외곽선 …) → 목록
+  { f(u, i) {
+    FG = CREAM; bg(K);
+    const confs = ['NeurIPS', 'ICML', 'ICLR', 'CVPR', 'ICCV', 'MICCAI', 'ACL', 'Interspeech'];
+    const YRS = ['2023 · 2024 · 2026', '2025 · 2026', '2024', '2024', '2025', '2025 · 2026', '2025', '2025'];
+    if (u < 1) {
+      const j = Math.min(7, Math.floor(u / .125)), s = confs[j], lb = u - j * .125, size = fit(s, 980, EN), Y = 900, sz = size * (1 + .1 * (1 - eo(clamp(lb / .06))));
+      const M = ['solid', 'led', 'extrude', 'halftone', 'slice', 'neon', 'outline', 'stripe'][j];
+      if (j % 2) bg(CORAL);
+      const fg = j % 2 ? K : CREAM;
+      if (M === 'solid') txt(s, CX, Y, sz, { f: EN, col: CORAL, sy: 1.5 });
+      else if (M === 'led') { const G = sample('c' + s, 24, glyphDraw(s, CX, Y, size, EN, null, 1.5)); marks(G, 'rgba(10,10,13,.25)', v => v > .45 ? 0 : 5); marks(G, fg, v => v > .45 ? 9 : 0, { glow: 18 }); }
+      else if (M === 'extrude') { for (let q = 22; q >= 1; q--) txt(s, CX - 20 + q * 5, Y - 20 + q * 5, size, { f: EN, col: q % 4 < 2 ? CORAL : CORAL_D, sy: 1.5 }); txt(s, CX - 20, Y - 20, size, { f: EN, col: CREAM, sy: 1.5 }); }
+      else if (M === 'halftone') { const G = sample('c' + s, 22, glyphDraw(s, CX, Y, size, EN, null, 1.5)); marks(G, fg, (v, c, r, X) => v > .02 ? 2 + 9 * Math.pow(v, .8) * (1 + .2 * Math.sin(X / 60 - NOW * 10)) : 0); }
+      else if (M === 'slice') { for (let q = 0; q < 10; q++) clip(0, Y - 400 + q * 80, W, 80, () => txt(s, CX + (q % 2 ? 1 : -1) * (60 * (1 - eo(clamp(lb / .1))) + 8), Y, size, { f: EN, col: q % 3 ? CREAM : CORAL, sy: 1.5 })); }
+      else if (M === 'neon') { txt(s, CX, Y, size, { f: EN, col: fg, stroke: 16, glow: 40, sy: 1.5, a: .8 }); txt(s, CX, Y, size, { f: EN, col: '#FFE3E3', stroke: 5, sy: 1.5 }); }
+      else if (M === 'outline') { for (const g of [-2, -1, 1, 2]) txt(s, CX, Y + g * 190, size, { f: EN, col: fg, stroke: 3, sy: 1.5, a: .35 }); txt(s, CX, Y, sz, { f: EN, col: fg, stroke: 6, sy: 1.5 }); }
+      else if (M === 'stripe') { const G = sample('c' + s, 18, glyphDraw(s, CX, Y, size, EN, null, 1.5)); marks(G, CREAM, v => v > .02 ? 9 * Math.pow(v, .7) : 0, { shape: 'rect' }); }
+      label(`${String(j + 1).padStart(2, '0')} / 08`, 1040, 1500, j % 2 ? K : CREAM, .8, 'right'); label(['SOLID', 'LED', 'EXTRUDE', 'HALFTONE', 'SLICE', 'NEON', 'OUTLINE', 'STRIPE'][j], 40, 1500, j % 2 ? K : CREAM, .8);
+      return; }
+    confs.forEach((s, j) => { const X = j % 2 ? 790 : 290, Y = 300 + Math.floor(j / 2) * 230, k = eo(seg(u, 1 + j * .03, 1.12 + j * .03));
+      txt(s, X, Y + (1 - k) * 40, fit(s, 450, EN, null, 150), { f: EN, col: CREAM, sy: 1.25, a: k }); label(YRS[j], X, Y + 92, CORAL, .85 * k, 'center', 20); });
+    box(0, 1250, W, 420 * eo(seg(u, 1, 1.12)), CORAL);
+    if (on(u, 1)) txt('아이펠 수료생의 연구 결과물', CX, 1360, fit('아이펠 수료생의 연구 결과물', 940, KR) * pop(u, 1, .05), { col: CREAM });
+    if (on(u, 1.25)) txt('모두의연구소 LAB 논문', CX, 1540, fit('모두의연구소 LAB 논문', 760, KR) * pop(u, 1.25, .05), { col: K });
+    if (on(u, 1.5)) label('WORKSHOP 포함', CX, 1760, CREAM, .6, 'center');
+  } },
+  // 15 · 21.5–23 · 실제 연구 질문 셋이 타자로 쳐짐 → 화면을 가르는 «?» → 기술로 / 세상을 돕는 / 연구모임
+  { f(u, i) {
+    if (u < .75) {
+      FG = K; bg(CREAM);
+      const Qs = [['게임으로 재난 상황 대처법을', '배울 수 있을까?'], ['LLM이 느린학습자의 정보 격차를', '해소할 수 있을까?'], ['AI 음성 기술이 청각 재활 훈련을', '도울 수 있을까?']], cq = Math.floor(u / .25);
+      Qs.forEach(([a, b2], j) => { const b = j * .25; if (!on(u, b)) return; const y = 480 + j * 420, now = j === cq, all = a + b2, n = Math.ceil(seg(u, b, b + .2) * all.length);
+        const s1 = a.slice(0, n), s2 = b2.slice(0, Math.max(0, n - a.length)), sz1 = fit(a, 960, NO);
+        txt(s1, 60, y, sz1, { f: NO, col: now ? K : rgba(K, .3), align: 'left' }); txt(s2, 60, y + 150, fit(b2, 640, KR), { col: now ? CORAL : rgba(K, .3), align: 'left' });
+        if (now && Math.floor(NOW / .0625) % 2 === 0) box(60 + (s2 ? tw(s2, fit(b2, 640, KR)) : tw(s1, sz1, NO)) + 12, (s2 ? y + 150 : y) - 60, 14, 120, CORAL); });
+      label('TECH FOR IMPACT  ·  활동중', 30, 1850, K, .6);
+      return; }
+    FG = CREAM; bg(CORAL);
+    for (const g of [3, 2, 1]) txt('?', CX + 30 * g, 980 + 20 * g, 1750, { f: EN, col: CREAM, stroke: 4, a: .12 * (4 - g) });
+    txt('?', CX, 980, 1750 * slam(u, .75, 1.4), { f: EN, col: CORAL_D });
+    debris(CX, 980, u, .75, CREAM, 16);
+    if (on(u, 1)) { txt('기술로', CX, 560, fit('기술로', 640, KR) * slam(u, 1, 1.2), { col: K, sy: 1.15 }); txt('세상을 돕는', CX, 1000, fit('세상을 돕는', 960, SE), { f: SE, col: CREAM, sy: 1.15 }); }
+    if (on(u, 1.25)) { txt('연구모임', CX, 1420, fit('연구모임', 900, GS) * slam(u, 1.25, 1.3), { f: GS, col: K, sy: 1.1, riso: u < 1.4 ? [10, 8, CREAM, .6] : null }); label('TECH FOR IMPACT LAB', CX, 1760, CREAM, .9, 'center'); }
+  } },
+  // 16 · 23–24.5 · '툴' 의 세로획이 진짜로 떨어져 나가 '틀' (글꼴을 잘라 씀)
+  { f(u, i) {
+    const swap = on(u, .5); FG = swap ? CREAM : K; bg(swap ? K : CREAM);
+    if (!swap) chevrons(NOW * 300, rgba(K, .05), 50);
+    txt("'툴'이 아닌", CX, 250, 90, { col: swap ? rgba(CREAM, .5) : K });
+    if (swap) hand([[300, 255], [520, 240], [640, 250]], seg(u, .5, .62), CORAL, 14, 5);
+    const D = stick(), shake = (u > .3 && u < .5) ? Math.sin(u * 140) * 14 : 0;
+    if (!swap) txt('툴', CX + shake, 960, D.size * slam(u, 0, 1.2), { f: NO, col: K, sy: 1.08 });
+    else {
+      txt('틀', CX, 960, D.size * pop(u, .5, .07), { f: NO, col: CORAL, sy: 1.08, riso: u < .66 ? [12, 9, CREAM, .5] : null });
+      const v = u - .5, ty = 1700 * v * v + 160 * v, rot = v * 5;
+      x.save(); x.translate(D.cx + 80 * v, D.cy + ty); x.rotate(rot); x.drawImage(D.img, D.x0 - D.cx, D.y0 - D.cy); x.restore();
+      rings(D.cx, D.cy, u, .5, rgba(CORAL, .6), 60, 500, 2);
+    }
+    if (on(u, 1)) { box(0, 1560, W, 230, CREAM); txt("'틀'을 바꿔야 할 때", CX, 1665, fit("'틀'을 바꿔야 할 때", 900, KR) * slam(u, 1, 1.15), { col: K }); }
+    if (on(u, 1.25)) label('AI 기업교육  ·  AX', CX, 1860, swap ? CREAM : K, .6, 'center');
+  } },
+  // 17 · 24.5–27.5 · 드롭: 숫자가 화면 폭 가득 — 자리마다 굴러 멈춤(쉼표는 기준선에 고정) + 아래 전광판 목록이 한 줄씩
+  { f(u, i) {
+    const N = [['10,212', '커뮤니티 연구원', 0], ['949', '스터디 활동 수', 1], ['100', '탑티어 논문', 1.5], ['1,258', 'AI / SW 졸업생', 2]];
+    let cur = 0; N.forEach((n, j) => { if (u >= n[2] - .2) cur = j; });
+    const [num, lab, L] = N[cur], rolling = u < L, flip = cur % 2 === 1;
+    FG = CREAM; bg(flip ? CORAL : K);
+    { const unit = cur === 0 ? 10 : 1, n = Math.round(parseInt(num.replace(',', ''), 10) / unit), cols = cur === 2 ? 10 : 36, cell = 960 / cols, shown = rolling ? 0 : Math.floor(n * eo(seg(u, L, L + .45)));
+      x.fillStyle = rgba(flip ? K : CREAM, cur === 2 ? .14 : .22); x.beginPath();
+      for (let q = 0; q < shown; q++) { const X = 60 + (q % cols + .5) * cell, Y = 250 + (Math.floor(q / cols) + .5) * cell; if (cur === 2) x.rect(X - cell * .42, Y - cell * .42, cell * .84, cell * .84); else { x.moveTo(X + cell * .3, Y); x.arc(X, Y, cell * .3, 0, 7); } }
+      x.fill();
+      if (!rolling) label(['점 하나 ≈ 10명', '점 하나 = 활동 1개', '칸 하나 = 논문 1편', '점 하나 = 1명'][cur], 60, 226, flip ? K : CREAM, .75, 'left', 24); }
+    const size = fit('10,212', 980, EN), sy = 1.4, asc = ink('0', size, EN).asc * sy, BASE = 760 + asc / 2, sc = cur === 0 ? slam(u, 0, 1.25) : pop(u, L, .05);
+    zoomAt(CX, 760, sc * (1 + .015 * punch()), () => {
+      const wAll = tw(num, size, EN); let X = CX - wAll / 2;
+      clip(0, 760 - asc / 2 - 30, W, asc + 60, () => [...num].forEach((ch, j) => { const cw = tw(ch, size, EN);
+        if (rolling && /\d/.test(ch)) { const sp = (L - u) * 34 + j * .37; for (let g = -1; g <= 1; g++) txt(String(Math.floor(hash(j * 7 + Math.floor(sp) + g) * 10)), X + cw / 2, BASE + (g - (sp % 1) + 1) * (asc + 60) - (asc + 60), size, { f: EN, col: CREAM, sy, base: 'alphabetic', a: g ? .4 : 1 }); }
+        else txt(ch, X + cw / 2, BASE, size, { f: EN, col: flip ? K : CORAL, sy, base: 'alphabetic' });
+        X += cw; }));
+    });
+    if (!rolling) { burst(CX, 760, u, L, flip ? K : CORAL, 20, 520, 1100); txt(lab, CX, 1180, 110 * pop(u, L, .06), { col: flip ? K : CREAM }); }
+    N.forEach((n, j) => { if (u < n[2]) return; const y = 1330 + j * 105, hot = j === cur;
+      box(60, y - 42, 960, 84, hot ? (flip ? K : CORAL) : 'rgba(255,255,255,.07)');
+      txt(n[1], 90, y, 40, { f: NO, col: CREAM, align: 'left' }); txt(n[0], 990, y, 56, { f: EN, col: CREAM, align: 'right' }); });
+    label('2026.12 홈페이지 기준', CX, 1830, flip ? K : CREAM, .6, 'center');
+  } },
+  // 18 · 27.5–29.5 · 슬롯이 지난 이름 전부를 스치고 «의연구소» 착지(번쩍 · 흔들림) → 코랄 판 «모두의 / 연구소» + 외곽선 반복
+  { f(u, i) {
+    if (u < 1.5) return slotFrame(u, i, { from: 5, to: 6, land: 1, roll: 1, spin: 2 });
+    FG = CREAM; bg(CORAL);
+    repeatRows('모두의연구소', 170, KR, CREAM, .22, 10, 140, 190, NOW * 140, 1, 3);
+    box(0, 330, W, 1180, CORAL);
+    txt('모두의', CX, 640, fit('모두의', 900, GS), { f: GS, col: K, sy: 1.1 });
+    txt('연구소', CX, 1200, fit('연구소', 900, GS) * slam(u, 1.5, 1.2), { f: GS, col: CREAM, sy: 1.1, riso: u < 1.66 ? [12, 9, K, .5] : null });
+  } },
+  // 19 · 29.5–31 · Share Value, (필기 세리프) / GROW TOGETHER 가 한 글자씩 튀어 들어옴 — 코랄 띠
+  { f(u, i) {
+    FG = CREAM; bg(K);
+    label('OUR MISSION', CX, 330, CORAL, 1, 'center', 32);
+    txt('Share Value,', CX, 600, fit('Share Value,', 960, IS) * slam(u, 0, 1.12), { f: IS, col: CREAM });
+    box(0, 820, W * eo(seg(u, .38, .5)), 860, CORAL);
+    const word = 'GROW TOGETHER', lines = ['GROW', 'TOGETHER'];
+    lines.forEach((s, li) => { const size = fit(s, 940, EN), wAll = tw(s, size, EN); let X = CX - wAll / 2;
+      [...s].forEach((ch, j) => { const b = (li ? 1.0 : .5) + j * .03125, cw = tw(ch, size, EN); if (u >= b - .06) { const k = u >= b ? 1 : pre(u, b, .06); txt(ch, X + cw / 2, (li ? 1390 : 1010) + (1 - k) * 160 - spr(u, b, 30), size, { f: EN, col: li ? K : CREAM, sy: 1.3 }); } X += cw; }); });
+  } },
+  // 20 · 31–33 · 끝 — 조용히: 이름이 마스크 안에서 올라오고, 아래 전광판에 지금까지 나온 이름이 흐름
+  { f(u, i) {
+    FG = CREAM; bg(K);
+    [['모두의', 500, 0], ['연구소', 880, .06]].forEach(([w2, y, d], j) => { const k = pre(u, .5 + d, .3), sz = fit(w2, 940, GS), hh = ink(w2, sz, GS).h * 1.06;
+      clip(0, y - hh / 2 - 16, W, hh + 32, () => { const Y = y + (hh + 60) * (1 - k), S2 = sz * (1 + .012 * punch());
+        txt(w2, CX, Y, S2, { f: GS, col: CREAM, sy: 1.06 });
+        if (j) clip(0, y - hh / 2 - 16, W * eo(seg(u, 1, 1.3)), hh + 32, () => txt(w2, CX, Y, S2 * pop(u, 1, .04), { f: GS, col: CORAL, sy: 1.06 })); }); });
+    rings(CX, 880, u, 1, rgba(CORAL, .7), 300, 1300, 2);
+    txt('함께 지식을 공유하고 성장하는', CX, 1150, 54, { f: NO, w: 500, col: rgba(CREAM, .8), a: seg(u, .5, .7) });
+    txt('연구 문화를 전파합니다', CX, 1224, 54, { f: NO, w: 500, col: rgba(CREAM, .8), a: seg(u, .5, .7) });
+    const bw = 940 * pre(u, 1, .2); box(CX - bw / 2, 1320, bw, 150, CORAL); clip(CX - bw / 2, 1320, bw, 150, () => txt('modulabs.co.kr', CX, 1395, 84, { f: MO, col: CREAM }));
+    ledStrip('LAB  ·  모두모임  ·  모두팝  ·  모두레터  ·  모두콘  ·  아이펠  ·  풀잎스쿨  ·  테크포임팩트  ·  ', 0, 1560, 12, 90, Math.floor(NOW * 26), CREAM, 'rgba(243,239,230,.07)', 10, NO);
+  } },
+];
+
+// '툴' 에서 '틀' 을 지운 나머지 = 떨어질 세로획(진짜 글꼴을 잘라 씀)
+let STK = null;
+function stick() { if (STK) return STK; const size = fit('툴', 820, NO), o = document.createElement('canvas'); o.width = W; o.height = H; const q = o.getContext('2d', { willReadFrequently: true }), keep = x; x = q;
+  txt('툴', CX, 960, size, { f: NO, col: K, sy: 1.08 }); q.globalCompositeOperation = 'destination-out'; txt('틀', CX, 960, size, { f: NO, col: '#000', sy: 1.08, stroke: 8 }); txt('틀', CX, 960, size, { f: NO, col: '#000', sy: 1.08 }); x = keep;
+  // 남은 조각 중 가장 큰 덩어리(= 세로획)만 고른다. 얇은 실선(글자 위치 차이)은 버린다
+  const d = q.getImageData(0, 0, W, H).data, S2 = 2, gw = W / S2, gh = H / S2, m = new Uint8Array(gw * gh), lab = new Int32Array(gw * gh);
+  for (let yy = 0; yy < gh; yy++) for (let xx = 0; xx < gw; xx++) m[yy * gw + xx] = d[(yy * S2 * W + xx * S2) * 4 + 3] > 140 ? 1 : 0;
+  let best = null, id = 0;
+  for (let p = 0; p < m.length; p++) { if (!m[p] || lab[p]) continue; id++; const st = [p]; lab[p] = id; let n = 0, bx0 = gw, by0 = gh, bx1 = 0, by1 = 0;
+    while (st.length) { const c = st.pop(), cx2 = c % gw, cy2 = (c - cx2) / gw; n++; bx0 = Math.min(bx0, cx2); bx1 = Math.max(bx1, cx2); by0 = Math.min(by0, cy2); by1 = Math.max(by1, cy2);
+      for (const nb of [c - 1, c + 1, c - gw, c + gw]) if (nb >= 0 && nb < m.length && m[nb] && !lab[nb]) { lab[nb] = id; st.push(nb); } }
+    if (!best || n > best.n) best = { n, bx0, by0, bx1, by1, id }; }
+  let x0 = W, y0 = H, x1 = 0, y1 = 0; if (best) { x0 = best.bx0 * S2; x1 = best.bx1 * S2 + S2; y0 = best.by0 * S2; y1 = best.by1 * S2 + S2;
+    for (let p = 0; p < m.length; p++) if (m[p] && lab[p] !== best.id) { const xx = (p % gw) * S2, yy = Math.floor(p / gw) * S2; q.clearRect(xx - 1, yy - 1, S2 + 2, S2 + 2); } }
+  if (x1 <= x0) { x0 = CX - 40; x1 = CX + 40; y0 = 900; y1 = 1000; }
+  const img = document.createElement('canvas'); img.width = x1 - x0 + 8; img.height = y1 - y0 + 8; const iq = img.getContext('2d'); iq.drawImage(o, x0 - 4, y0 - 4, img.width, img.height, 0, 0, img.width, img.height); iq.globalCompositeOperation = 'source-in'; iq.fillStyle = CREAM; iq.fillRect(0, 0, img.width, img.height);
+  return STK = { size, img, x0: x0 - 4, y0: y0 - 4, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 }; }
+
+// ───────── 장면 표 · 전환 · 흔들림 · 고정 층 ─────────
+const CU = window.CUES; let acc = 0; SCN.forEach((s, j) => { s.beats = CU.scenes[j].beats; s.name = CU.scenes[j].name; s.t0 = acc * BEAT; acc += s.beats; });
+const DUR = acc * BEAT;
+const SHAKE = []; CU.scenes.forEach((s, j) => s.ev.forEach(([u, k, v]) => { if (k === 'impact' || k === 'drop' || k === 'bigland') SHAKE.push([SCN[j].t0 + u, 26 * (v || 1)]); if (k === 'stamp') SHAKE.push([SCN[j].t0 + u, 9 * (v || 1)]); }));
+// [시각, 종류, 색] — 박 직전 0.12초 덮고 박 뒤 0.2초에 걷힘 / 번쩍
+const TR = [[1.5, 'up', CORAL], [5.5, 'slice', CREAM], [8.5, 'wipe', K], [14.5, 'flash', WHITE], [16.5, 'slice', K], [19.5, 'wipe', K], [24.5, 'flash', CORAL], [27.5, 'up', CREAM], [31, 'flash', WHITE]];
+function transitions(t) {
+  for (const [at, kind, col] of TR) {
+    if (kind === 'flash') { const k = seg(t, at, at + .14); if (t >= at && k < 1) { x.save(); x.globalAlpha = (1 - k) * .85; bg(col); x.restore(); } continue; }
+    if (t < at - .12 || t > at + .2) continue; const cov = t < at, k = cov ? eo(seg(t, at - .12, at)) : eo(seg(t, at, at + .2));
+    if (kind === 'wipe') cov ? box(0, 0, W * k, H, col) : box(W * k, 0, W * (1 - k), H, col);
+    else if (kind === 'up') cov ? box(0, H * (1 - k), W, H * k, col) : box(0, 0, W, H * (1 - k), col);
+    else if (kind === 'slice') for (let q = 0; q < 12; q++) { const hq = H / 12, dir = q % 2 ? 1 : -1, w = W * (cov ? k : 1 - k); box(dir > 0 ? 0 : W - w, q * hq, w, hq + 1, col); }
+  }
+}
+function hud(t, i) {
+  const a = .85; label('MODULABS', 60, 110, FG, a); txt(`${String(i + 1).padStart(2, '0')}  ${SCN[i].name}`, 60, 152, 26, { f: NO, w: 500, col: FG, a: a * .8, align: 'left', base: 'alphabetic' });
+  const bi = Math.floor(t / BEAT + 1e-6) % 4; for (let k = 0; k < 4; k++) { const onb = k === bi; x.fillStyle = FG; x.globalAlpha = onb ? 1 : .3; dot(910 + k * 36, 100, onb ? 10 * (1 + .4 * punch()) : 6); } x.globalAlpha = 1;
+}
+// 필름 입자(2장 번갈아, 위치를 박마다 바꿈)
+const GR = [0, 1].map(k => { const g = document.createElement('canvas'); g.width = 270; g.height = 480; const q = g.getContext('2d'), d = q.createImageData(270, 480);
+  for (let j = 0; j < d.data.length; j += 4) { const v = hash(j * .37 + k * 91) > .5 ? 255 : 0; d.data[j] = d.data[j + 1] = d.data[j + 2] = v; d.data[j + 3] = 16; } q.putImageData(d, 0, 0); return g; });
+const curScene = t => { let i = 0; SCN.forEach((s, j) => { if (t >= s.t0 - 1e-6) i = j; }); return i; };
+function render(t) {
+  t = clamp(t, 0, DUR - 1e-4); NOW = t; x = x0; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  const i = curScene(t); let sx = 0, sy = 0; for (const [at, amp] of SHAKE) { const d = t - at; if (d >= 0 && d < .4) { const e = amp * Math.exp(-d * 12); sx += e * Math.sin(d * 95); sy += e * Math.cos(d * 77); } }
+  x.save(); x.translate(sx, sy); SCN[i].f(t - SCN[i].t0, i); x.restore();
+  transitions(t); hud(t, i);
+  x.save(); x.imageSmoothingEnabled = false; const f = Math.floor(t * 12); x.drawImage(GR[f % 2], -(f * 37 % 60), -(f * 53 % 60), W + 60, H + 60); x.restore();
+}
+window.DURATION = DUR; window.BEAT = BEAT; window.SCENES = SCN.map((s, j) => ({ no: j + 1, name: s.name, t: s.t0, beats: s.beats })); window.render = render;
+window.AUDIO = 'audio.wav'; window.READY = false;
+
+// ───────── 재생기 — 스피커 지연만큼 그림을 늦춘다 ─────────
+const sc = document.getElementById('sc'), pp = document.getElementById('pp'), tt = document.getElementById('tt'), note = document.getElementById('note');
+let playing = false, actx = null, zero = 0, LAT = 0, ABUF = null, wall = 0, from = 0;
+function draw(t) { render(t); sc.value = t; tt.textContent = t.toFixed(2); const i = curScene(t); note.textContent = `시안 v4 · 장면 ${i + 1}/${SCN.length} ${SCN[i].name} · ${(t / BEAT).toFixed(2)}박 · 스페이스 = 재생/정지`; }
+function now() { return actx ? Math.max(0, actx.currentTime - zero - LAT) : from + (performance.now() - wall) / 1000; }
+function loop() { if (!playing) return; const t = now(); if (t >= DUR) { stop(); draw(DUR - .001); return; } draw(t); requestAnimationFrame(loop); }
+function stop() { playing = false; pp.textContent = '▶ 재생'; if (actx) { actx.close(); actx = null; } }
+async function toggle() { if (playing) return stop(); from = +sc.value >= DUR - .05 ? 0 : +sc.value; playing = true; pp.textContent = '■ 정지';
+  if (!ABUF) { try { const ab = await (await fetch(window.AUDIO)).arrayBuffer(); ABUF = await new AudioContext().decodeAudioData(ab); } catch (e) { console.warn('소리 없음', e); } }
+  if (ABUF) { actx = new AudioContext(); LAT = actx.outputLatency || actx.baseLatency || 0; const src = actx.createBufferSource(); src.buffer = ABUF; src.connect(actx.destination); const at = actx.currentTime + .06; src.start(at, from); zero = at - from; }
+  wall = performance.now(); loop(); }
+pp.onclick = toggle; sc.max = DUR; sc.oninput = () => { stop(); draw(+sc.value); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } });
+
+(async () => {
+  const all = [...new Set(document.documentElement.innerHTML.match(/[가-힣]/g))].join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789,.!?\'"“”()·–…&/:';
+  const specs = [KR, GS, EN, SC, HD, MO].map(f => fs(f, 40)).concat([fs(NO, 40, 900), fs(NO, 40, 500), fs(SE, 40, 900), fs(IS, 40)]);
+  try { await Promise.race([Promise.all(specs.map(f => document.fonts.load(f, all))), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
+  draw(+(Q.get('t') || 0)); window.READY = true;
+})();
+</script></body></html>

@@ -1,0 +1,357 @@
+[
+ {
+  "t": 0,
+  "name": "accent",
+  "gain": 0.26
+ },
+ {
+  "t": 0.25,
+  "name": "whoosh",
+  "gain": 0.1
+ },
+ {
+  "t": 2.5,
+  "name": "shift",
+  "gain": 0.22
+ },
+ {
+  "t": 2.77,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 3.27,
+  "name": "pop",
+  "gain": 0.22
+ },
+ {
+  "t": 3.77,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 4.27,
+  "name": "step",
+  "gain": 0.16
+ },
+ {
+  "t": 4.41,
+  "name": "step",
+  "gain": 0.16
+ },
+ {
+  "t": 4.55,
+  "name": "step",
+  "gain": 0.16
+ },
+ {
+  "t": 4.69,
+  "name": "step",
+  "gain": 0.16
+ },
+ {
+  "t": 4.83,
+  "name": "step",
+  "gain": 0.16
+ },
+ {
+  "t": 4.97,
+  "name": "step",
+  "gain": 0.16
+ },
+ {
+  "t": 5.11,
+  "name": "check",
+  "gain": 0.18
+ },
+ {
+  "t": 7.27,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 7.77,
+  "name": "pop",
+  "gain": 0.22
+ },
+ {
+  "t": 7.87,
+  "name": "tick",
+  "gain": 0.16
+ },
+ {
+  "t": 7.92,
+  "name": "rise",
+  "gain": 0.14
+ },
+ {
+  "t": 8.27,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 8.77,
+  "name": "tick",
+  "gain": 0.16
+ },
+ {
+  "t": 12.96,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 13.46,
+  "name": "pop",
+  "gain": 0.22
+ },
+ {
+  "t": 13.46,
+  "name": "circle",
+  "gain": 0.16
+ },
+ {
+  "t": 13.96,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 14.46,
+  "name": "accent",
+  "gain": 0.16
+ },
+ {
+  "t": 16.71,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 17.21,
+  "name": "pop",
+  "gain": 0.22
+ },
+ {
+  "t": 17.71,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 18.31,
+  "name": "dim",
+  "gain": 0.24
+ },
+ {
+  "t": 18.91,
+  "name": "rise",
+  "gain": 0.14
+ },
+ {
+  "t": 23.39,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 23.89,
+  "name": "pop",
+  "gain": 0.22
+ },
+ {
+  "t": 24.29,
+  "name": "whoosh",
+  "gain": 0.14
+ },
+ {
+  "t": 24.39,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 29.04,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 29.54,
+  "name": "pop",
+  "gain": 0.26
+ },
+ {
+  "t": 30.04,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 30.04,
+  "name": "check",
+  "gain": 0.16
+ },
+ {
+  "t": 30.64,
+  "name": "check",
+  "gain": 0.16
+ },
+ {
+  "t": 30.9,
+  "name": "check",
+  "gain": 0.16
+ },
+ {
+  "t": 33.27,
+  "name": "swipe",
+  "gain": 0.12
+ },
+ {
+  "t": 33.77,
+  "name": "pop",
+  "gain": 0.26
+ },
+ {
+  "t": 33.87,
+  "name": "count",
+  "gain": 0.12
+ },
+ {
+  "t": 34.27,
+  "name": "tick_lo",
+  "gain": 0.12
+ },
+ {
+  "t": 35.37,
+  "name": "accent",
+  "gain": 0.18
+ },
+ {
+  "t": 38.94,
+  "name": "whoosh",
+  "gain": 0.18
+ },
+ {
+  "t": 39.54,
+  "name": "dudung",
+  "gain": 0.3
+ },
+ {
+  "t": 39.59,
+  "name": "count",
+  "gain": 0.1
+ },
+ {
+  "t": 40.54,
+  "name": "shift",
+  "gain": 0.16
+ },
+ {
+  "t": 40.74,
+  "name": "ding",
+  "gain": 0.16
+ },
+ {
+  "t": 42.0,
+  "name": "pop",
+  "gain": 0.18
+ },
+ {
+  "t": 42.1,
+  "name": "rise",
+  "gain": 0.12
+ },
+ {
+  "t": 42.5,
+  "name": "rise",
+  "gain": 0.12
+ },
+ {
+  "t": 43.0,
+  "name": "rise",
+  "gain": 0.14
+ },
+ {
+  "t": 43.6,
+  "name": "accent",
+  "gain": 0.18
+ },
+ {
+  "t": 45.0,
+  "name": "pop",
+  "gain": 0.18
+ },
+ {
+  "t": 45.0,
+  "name": "circle",
+  "gain": 0.16
+ },
+ {
+  "t": 45.7,
+  "name": "tick",
+  "gain": 0.14
+ },
+ {
+  "t": 48.75,
+  "name": "pop",
+  "gain": 0.18
+ },
+ {
+  "t": 49.05,
+  "name": "check",
+  "gain": 0.16
+ },
+ {
+  "t": 49.3,
+  "name": "check",
+  "gain": 0.16
+ },
+ {
+  "t": 49.55,
+  "name": "check",
+  "gain": 0.16
+ },
+ {
+  "t": 52.5,
+  "name": "pop",
+  "gain": 0.18
+ },
+ {
+  "t": 52.5,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 52.58,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 52.66,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 52.74,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 52.82,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 52.9,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 52.98,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 53.06,
+  "name": "step",
+  "gain": 0.13
+ },
+ {
+  "t": 53.4,
+  "name": "done",
+  "gain": 0.18
+ }
+]

@@ -1,0 +1,377 @@
+[
+ {
+  "t": 0.0,
+  "name": "open",
+  "gain": 1.0
+ },
+ {
+  "t": 0.5,
+  "name": "dudung",
+  "gain": 0.7
+ },
+ {
+  "t": 0.9,
+  "name": "accent",
+  "gain": 0.8
+ },
+ {
+  "t": 4.95,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 5.24,
+  "name": "pop",
+  "gain": 0.7
+ },
+ {
+  "t": 9.05,
+  "name": "pop",
+  "gain": 0.7
+ },
+ {
+  "t": 13.07,
+  "name": "pop",
+  "gain": 0.7
+ },
+ {
+  "t": 17.09,
+  "name": "ding",
+  "gain": 0.5
+ },
+ {
+  "t": 115.79,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 116.05,
+  "name": "rise",
+  "gain": 0.8
+ },
+ {
+  "t": 119.34,
+  "name": "sweep",
+  "gain": 0.7
+ },
+ {
+  "t": 122.37,
+  "name": "tick",
+  "gain": 1.0
+ },
+ {
+  "t": 123.21,
+  "name": "tick",
+  "gain": 1.0
+ },
+ {
+  "t": 126.05,
+  "name": "circle",
+  "gain": 1.0
+ },
+ {
+  "t": 129.2,
+  "name": "card",
+  "gain": 1.0
+ },
+ {
+  "t": 130.04,
+  "name": "card",
+  "gain": 1.0
+ },
+ {
+  "t": 130.94,
+  "name": "card",
+  "gain": 1.0
+ },
+ {
+  "t": 132.8,
+  "name": "card",
+  "gain": 1.0
+ },
+ {
+  "t": 133.7,
+  "name": "card",
+  "gain": 1.0
+ },
+ {
+  "t": 136.51,
+  "name": "card",
+  "gain": 1.0
+ },
+ {
+  "t": 138.01,
+  "name": "ding",
+  "gain": 0.55
+ },
+ {
+  "t": 195.12,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 195.35,
+  "name": "whoosh",
+  "gain": 0.6
+ },
+ {
+  "t": 198.53,
+  "name": "whoosh",
+  "gain": 0.6
+ },
+ {
+  "t": 201.11,
+  "name": "ttaeng",
+  "gain": 0.6
+ },
+ {
+  "t": 205.94,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 206.2,
+  "name": "question",
+  "gain": 0.8
+ },
+ {
+  "t": 206.68,
+  "name": "question",
+  "gain": 0.8
+ },
+ {
+  "t": 207.16,
+  "name": "question",
+  "gain": 0.8
+ },
+ {
+  "t": 208.99,
+  "name": "pop",
+  "gain": 0.9
+ },
+ {
+  "t": 211.51,
+  "name": "tick_lo",
+  "gain": 1.0
+ },
+ {
+  "t": 212.05,
+  "name": "wrong",
+  "gain": 0.8
+ },
+ {
+  "t": 213.53,
+  "name": "dudung",
+  "gain": 0.7
+ },
+ {
+  "t": 268.72,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 268.95,
+  "name": "tick_lo",
+  "gain": 1.0
+ },
+ {
+  "t": 269.1,
+  "name": "rise",
+  "gain": 0.7
+ },
+ {
+  "t": 271.32,
+  "name": "count",
+  "gain": 0.9
+ },
+ {
+  "t": 272.64,
+  "name": "lock",
+  "gain": 1.0
+ },
+ {
+  "t": 275.1,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 275.46,
+  "name": "step",
+  "gain": 1.0
+ },
+ {
+  "t": 277.05,
+  "name": "rise",
+  "gain": 1.0
+ },
+ {
+  "t": 278.01,
+  "name": "ttaeng",
+  "gain": 0.45
+ },
+ {
+  "t": 306.52,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 306.84,
+  "name": "chapter",
+  "gain": 0.8
+ },
+ {
+  "t": 311.01,
+  "name": "tick",
+  "gain": 1.0
+ },
+ {
+  "t": 311.31,
+  "name": "whoosh",
+  "gain": 0.55
+ },
+ {
+  "t": 313.88,
+  "name": "tick",
+  "gain": 1.0
+ },
+ {
+  "t": 314.36,
+  "name": "highlight",
+  "gain": 1.0
+ },
+ {
+  "t": 314.9,
+  "name": "ttaeng",
+  "gain": 0.5
+ },
+ {
+  "t": 382.37,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 382.63,
+  "name": "step",
+  "gain": 1.0
+ },
+ {
+  "t": 382.81,
+  "name": "pop",
+  "gain": 0.6
+ },
+ {
+  "t": 385.96,
+  "name": "pop",
+  "gain": 0.5
+ },
+ {
+  "t": 386.2,
+  "name": "shift",
+  "gain": 1.0
+ },
+ {
+  "t": 390.57,
+  "name": "cell",
+  "gain": 1.0
+ },
+ {
+  "t": 393.18,
+  "name": "ding",
+  "gain": 0.5
+ },
+ {
+  "t": 482.18,
+  "name": "sweep",
+  "gain": 0.8
+ },
+ {
+  "t": 486.92,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 487.82,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 490.0,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 491.08,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 493.29,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 494.55,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 497.1,
+  "name": "check",
+  "gain": 1.0
+ },
+ {
+  "t": 499.85,
+  "name": "dudung",
+  "gain": 0.7
+ },
+ {
+  "t": 538.11,
+  "name": "count",
+  "gain": 0.7
+ },
+ {
+  "t": 540.19,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 540.31,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 540.43,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 540.55,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 540.79,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 540.94,
+  "name": "ding",
+  "gain": 0.55
+ },
+ {
+  "t": 541.03,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 541.15,
+  "name": "lock",
+  "gain": 0.8
+ },
+ {
+  "t": 544.15,
+  "name": "close",
+  "gain": 0.8
+ }
+]

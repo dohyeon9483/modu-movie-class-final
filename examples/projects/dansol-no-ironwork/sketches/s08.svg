@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6eaee"/><stop offset="1" stop-color="#c8cfd7"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#g)"/>
+<rect x="40" y="40" width="120" height="56" rx="10" fill="#7d8794"/><text x="100" y="80" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="34" font-weight="700" fill="#fff" text-anchor="middle" >#8</text>
+<rect x="60" y="140" width="960" height="110" rx="14" fill="#ffffffd9" stroke="#7d8794" stroke-width="4" />
+<text x="84" y="168" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#888" text-anchor="start" >위 라벨 자리</text>
+<text x="540" y="222" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#222" text-anchor="middle" >발전소 · 철 대신 알루미늄 → 전기 부족</text>
+<g transform="translate(40,300)">
+<rect width="270" height="400" rx="14" fill="#ffffffe6" stroke="#7d8794" stroke-width="3" />
+<text x="135" y="44" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#222" text-anchor="middle" >대체 재료 성적표</text>
+<text x="26" y="122" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >강도</text>
+<circle cx="214" cy="110" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="122" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<text x="26" y="194" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >구하기</text>
+<circle cx="214" cy="182" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="194" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<text x="26" y="266" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >값</text>
+<circle cx="214" cy="254" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="266" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<text x="26" y="338" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#222" text-anchor="start" >재활용</text>
+<circle cx="214" cy="326" r="24" fill="none" stroke="#999" stroke-width="3" stroke-dasharray="6 6"/><text x="214" y="338" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="32" font-weight="700" fill="#999" text-anchor="middle" >?</text>
+<rect x="14" y="364" width="242" height="26" rx="6" fill="#fff3cd"/><text x="135" y="384" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" fill="#8a5a00" text-anchor="middle" >확인 필요</text>
+</g>
+<g transform="translate(0,-280)">
+<rect x="0" y="1420" width="1080" height="1920" fill="#aab0b6"/>
+<polygon points="360,1170 690,1170 750.5,1128.2 420.5,1128.2" fill="#d6dbe1" stroke="#00000033"/><polygon points="690,1420 750.5,1378.2 750.5,1128.2 690,1170" fill="#90959b" stroke="#00000033"/><rect x="360" y="1170" width="330" height="250" fill="#c9d0d8" stroke="#00000033"/><rect x="381" y="1201" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="381" y="1326" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="463" y="1201" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="463" y="1326" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="546" y="1201" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="546" y="1326" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="628" y="1201" width="41" height="56" fill="#fff8d0" opacity="0.85"/><rect x="628" y="1326" width="41" height="56" fill="#fff8d0" opacity="0.85"/><polygon points="420,1050 470,1050 486.5,1038.6 436.5,1038.6" fill="#d6dbe1" stroke="#00000033"/><polygon points="470,1170 486.5,1158.6 486.5,1038.6 470,1050" fill="#90959b" stroke="#00000033"/><rect x="420" y="1050" width="50" height="120" fill="#c9d0d8" stroke="#00000033"/>
+<text x="525" y="1460" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#333" text-anchor="middle" >알루미늄 공장</text>
+<polygon points="780,1220 980,1220 1029.5,1185.8 829.5,1185.8" fill="#b3bac1" stroke="#00000033"/><polygon points="980,1420 1029.5,1385.8 1029.5,1185.8 980,1220" fill="#6e757c" stroke="#00000033"/><rect x="780" y="1220" width="200" height="200" fill="#9aa3ad" stroke="#00000033"/>
+<rect x="820" y="1260" width="100" height="120" fill="#fff" stroke="#d0402f" stroke-width="4" stroke-dasharray="10 7"/>
+<text x="870" y="1310" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#d0402f" text-anchor="middle" >철심</text><text x="870" y="1345" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#d0402f" text-anchor="middle" >자리 빔</text>
+<path d="M780,1260 Q735,1150 690,1220" fill="none" stroke="#f2c230" stroke-width="5"/>
+<path d="M780,1280 Q735,1170 690,1240" fill="none" stroke="#f2c230" stroke-width="5"/>
+<path d="M780,1300 Q735,1190 690,1260" fill="none" stroke="#f2c230" stroke-width="5"/>
+<text x="735" y="1120" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#a07800" text-anchor="middle" >⚡ 전기 끌어다 씀</text>
+</g><rect x="70" y="1470" width="940" height="290" rx="18" fill="#00000055" stroke="#00000040" stroke-width="3" stroke-dasharray="16 10"/><text x="96" y="1500" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="start" >자막 자리</text>
+</svg>

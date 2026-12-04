@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2f36"/><stop offset="1" stop-color="#45484f"/></linearGradient></defs><rect width="1080" height="1920" fill="url(#g)"/>
+<rect x="40" y="40" width="120" height="56" rx="10" fill="#8a96a8"/><text x="100" y="80" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="34" font-weight="700" fill="#fff" text-anchor="middle" >#7</text>
+<rect x="60" y="140" width="960" height="110" rx="14" fill="#ffffff18" stroke="#8a96a8" stroke-width="4" />
+<text x="84" y="168" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="20" font-weight="400" fill="#888" text-anchor="start" >위 라벨 자리</text>
+<text x="540" y="222" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="40" font-weight="700" fill="#f4f4f4" text-anchor="middle" >도로 · 철 대신 탄소섬유 → 차 1대 ○억</text>
+<g transform="translate(40,300)">
+<rect width="270" height="400" rx="14" fill="#ffffff14" stroke="#8a96a8" stroke-width="3" />
+<text x="135" y="44" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="26" font-weight="700" fill="#f4f4f4" text-anchor="middle" >대체 재료 성적표</text>
+<text x="26" y="122" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >강도</text>
+<circle cx="214" cy="110" r="24" fill="#8a96a8"/>
+<text x="26" y="194" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >구하기</text>
+<line x1="194" y1="182" x2="234" y2="182" stroke="#aaa" stroke-width="5" stroke-dasharray="8 6"/>
+<text x="26" y="266" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >값</text>
+<circle cx="214" cy="254" r="24" fill="none" stroke="#8a96a8" stroke-width="5"/>
+<text x="26" y="338" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="30" font-weight="700" fill="#f4f4f4" text-anchor="start" >재활용</text>
+<circle cx="214" cy="326" r="24" fill="none" stroke="#8a96a8" stroke-width="5"/>
+<rect x="14" y="364" width="242" height="26" rx="6" fill="#fff3cd"/><text x="135" y="384" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="18" font-weight="700" fill="#8a5a00" text-anchor="middle" >비교 — 확인 필요</text>
+</g>
+<g transform="translate(0,-280)">
+<rect x="0" y="1420" width="1080" height="1920" fill="#24262b"/>
+<rect x="340" y="860" width="620" height="560" fill="#ffffff10" stroke="#cfd6e0" stroke-width="4"/>
+<ellipse cx="650" cy="1380" rx="270" ry="40" fill="#ffffff22"/>
+<polygon points="470,1250 800,1250 866.0,1204.4 536.0,1204.4" fill="#66686c" stroke="#00000033"/><polygon points="800,1340 866.0,1294.4 866.0,1204.4 800,1250" fill="#24262a" stroke="#00000033"/><rect x="470" y="1250" width="330" height="90" fill="#33363b" stroke="#00000033"/><polygon points="540,1180 730,1180 785.0,1142.0 595.0,1142.0" fill="#777a7f" stroke="#00000033"/><polygon points="730,1250 785.0,1212.0 785.0,1142.0 730,1180" fill="#35383d" stroke="#00000033"/><rect x="540" y="1180" width="190" height="70" fill="#4a4e55" stroke="#00000033"/>
+<circle cx="520" cy="1345" r="34" fill="#111" stroke="#666" stroke-width="5"/>
+<circle cx="760" cy="1345" r="34" fill="#111" stroke="#666" stroke-width="5"/>
+<line x1="480" y1="1260" x2="520" y2="1330" stroke="#555" stroke-width="3"/>
+<line x1="540" y1="1260" x2="580" y2="1330" stroke="#555" stroke-width="3"/>
+<line x1="600" y1="1260" x2="640" y2="1330" stroke="#555" stroke-width="3"/>
+<line x1="660" y1="1260" x2="700" y2="1330" stroke="#555" stroke-width="3"/>
+<line x1="720" y1="1260" x2="760" y2="1330" stroke="#555" stroke-width="3"/>
+<rect x="590" y="950" width="210" height="90" rx="10" fill="#fff"/><text x="695" y="1008" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="44" font-weight="700" fill="#d0402f" text-anchor="middle" >○억</text>
+<polygon points="380,1120 430,1120 446.5,1108.6 396.5,1108.6" fill="#a78f6f" stroke="#00000033"/><polygon points="430,1180 446.5,1168.6 446.5,1108.6 430,1120" fill="#634c2e" stroke="#00000033"/><rect x="380" y="1120" width="50" height="60" fill="#8a6a40" stroke="#00000033"/><text x="405" y="1110" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="middle" >경매 망치</text>
+<g transform="translate(860,1050)"><path d="M0,-40 A40,40 0 1 1 -35,20" fill="none" stroke="#9ad29a" stroke-width="8"/><line x1="-50" y1="-50" x2="50" y2="50" stroke="#d0402f" stroke-width="9"/></g><text x="860" y="1130" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="middle" >재활용 어려움</text>
+</g><rect x="70" y="1470" width="940" height="290" rx="18" fill="#ffffff12" stroke="#ffffff55" stroke-width="3" stroke-dasharray="16 10"/><text x="96" y="1500" font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif" font-size="22" font-weight="400" fill="#ddd" text-anchor="start" >자막 자리</text>
+</svg>

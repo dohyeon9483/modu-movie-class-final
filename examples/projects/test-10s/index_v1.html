@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설치 점검 테스트 — 10초</title>
+<!-- render(t) 방식 테스트 영상 (세로 1080×1920, 10초) -->
+<style>
+  html,body{margin:0;background:#000}
+  #v{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0e0f13;
+     font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;color:#f4f4f5}
+  .grid{position:absolute;inset:0;background-image:
+     linear-gradient(rgba(255,255,255,.05) 2px,transparent 2px),
+     linear-gradient(90deg,rgba(255,255,255,.05) 2px,transparent 2px);background-size:120px 120px}
+  .ring{position:absolute;left:540px;top:960px;border-radius:50%;border:6px solid #ff6b4a;transform:translate(-50%,-50%)}
+  .c{position:absolute;left:0;right:0;text-align:center;font-weight:800}
+  #kicker{top:640px;font-size:52px;color:#ff6b4a;letter-spacing:.08em}
+  #title{top:730px;font-size:150px;line-height:1.1}
+  #list{position:absolute;left:150px;top:620px;width:780px}
+  .row{display:flex;align-items:center;gap:36px;height:150px;font-size:72px;font-weight:700}
+  .box{width:84px;height:84px;border-radius:20px;border:6px solid #52525b;position:relative;flex:none}
+  .box i{position:absolute;inset:-6px;border-radius:20px;background:#ff6b4a;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:60px;color:#0e0f13}
+  #done{top:820px;font-size:170px}
+  #done2{top:1030px;font-size:58px;font-weight:600;color:#a1a1aa}
+  #bar{position:absolute;left:140px;bottom:260px;height:14px;border-radius:7px;background:#ff6b4a}
+  #track{position:absolute;left:140px;bottom:260px;width:800px;height:14px;border-radius:7px;background:#27272a}
+  #stamp{position:absolute;right:50px;top:60px;font-size:40px;opacity:.5;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div id="v">
+  <div class="grid" id="grid"></div>
+  <div class="ring" id="ring"></div>
+  <div class="c" id="kicker">VIDEO STUDIO</div>
+  <div class="c" id="title">설치 점검<br>테스트</div>
+  <div id="list"></div>
+  <div class="c" id="done">준비 완료</div>
+  <div class="c" id="done2">이제 영상을 만들 수 있어요</div>
+  <div id="track"></div><div id="bar"></div>
+  <div id="stamp">0.0</div>
+</div>
+<script>
+  window.DURATION = 10;
+  window.WIDTH = 1080; window.HEIGHT = 1920;
+  window.SCENES = [[0, '제목'], [3, '점검 목록'], [7, '준비 완료']];
+
+  const ITEMS = ['Python', 'ffmpeg', 'Playwright', 'Whisper'];
+  const $ = id => document.getElementById(id);
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+  const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const win = (t, a, b) => clamp((t - a) / (b - a));
+
+  $('list').innerHTML = ITEMS.map((n, i) =>
+    `<div class="row" id="r${i}"><div class="box"><i id="k${i}">✓</i></div><span>${n}</span></div>`).join('');
+
+  window.render = function (t) {
+    t = clamp(t, 0, window.DURATION);
+    $('grid').style.transform = `translateY(${-(t * 24) % 120}px)`;
+
+    // 장면 1 (0~3초)
+    const a1 = ease(win(t, 0.2, 0.9)), a2 = ease(win(t, 0.5, 1.3)), o1 = win(t, 2.6, 3.0);
+    $('kicker').style.opacity = a1 * (1 - o1);
+    $('title').style.opacity = a2 * (1 - o1);
+    $('title').style.transform = `translateY(${(1 - a2) * 90 - o1 * 60}px)`;
+
+    // 장면 2 (3~7초): 항목이 하나씩 들어오고 체크
+    const inL = 1 - win(t, 6.6, 7.0);
+    ITEMS.forEach((_, i) => {
+      const s = 3.1 + i * 0.8, a = ease(win(t, s, s + 0.4));
+      const r = $('r' + i);
+      r.style.opacity = a * inL;
+      r.style.transform = `translateX(${(1 - a) * -120}px)`;
+      const k = win(t, s + 0.35, s + 0.65);
+      $('k' + i).style.opacity = k > 0 ? 1 : 0;
+      $('k' + i).style.transform = `scale(${back(k)})`;
+    });
+
+    // 장면 3 (7~10초)
+    const a3 = back(win(t, 7.1, 7.7)), a4 = ease(win(t, 7.6, 8.3));
+    $('done').style.opacity = clamp(win(t, 7.1, 7.4));
+    $('done').style.transform = `scale(${0.7 + 0.3 * a3})`;
+    $('done2').style.opacity = a4;
+    $('done2').style.transform = `translateY(${(1 - a4) * 30}px)`;
+    const rp = win(t, 7.1, 8.6);
+    Object.assign($('ring').style, { width: (200 + 900 * ease(rp)) + 'px', height: (200 + 900 * ease(rp)) + 'px',
+      opacity: t >= 7.1 ? (1 - rp) * 0.8 : 0 });
+
+    $('bar').style.width = (800 * t / window.DURATION) + 'px';
+    $('stamp').textContent = t.toFixed(1);
+  };
+
+  window.render(0);
+  window.READY = true;
+
+  if (window.parent === window) {
+    const s = Math.min(innerWidth / 1080, innerHeight / 1920);
+    $('v').style.transform = `scale(${s})`; $('v').style.transformOrigin = '0 0';
+    const t0 = performance.now();
+    (function loop(now) { window.render(((now - t0) / 1000) % window.DURATION); requestAnimationFrame(loop); })(t0);
+  }
+</script>
+</body>
+</html>

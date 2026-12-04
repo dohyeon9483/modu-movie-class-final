@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>typo-beat-lab B면 — 종이 · 인쇄 · 손그림 · 인포그래픽</title>
+<!--
+  스타일 시안 B면 (세로 1080×1920, render(t) 방식, 24초 · 120BPM · 48박)
+  - A면(index.html, 전광판 · 화면 재질)과 같은 박 목록(timeline.json) · 같은 소리(audio.wav) 위에, 반대되는 결로 다시 짠 판
+  - B1 오려 붙이기(종이 조각 콜라주)   B2 인포그래픽(이 영상의 실제 숫자)   B3 리소 인쇄(2도 겹쳐 찍기 · 어긋남)
+    B4 연필 스케치(모눈 공책)          B5 여덟 가지 손맛(색종이 · 신문 · 도장 · 마스킹테이프 · 스티커 · 십자수 · 스텐실 · 수채)
+    B6 여백과 낙관(한지 · 먹 고리 · 붉은 도장)   B7 글자 악보(오선 위의 음표 글자 → 늘임표)
+  - 인포그래픽의 숫자는 전부 timeline.json 에서 계산한 값(지어낸 값 없음)
+  - 글꼴: Google Fonts(OFL) — Black Han Sans · Noto Sans KR · Nanum Myeongjo · Nanum Pen Script · Space Mono
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;900&family=Nanum+Myeongjo:wght@800&family=Nanum+Pen+Script&family=Space+Mono:wght@700&display=block" rel="stylesheet">
+<style>
+html,body{height:100%}
+body{margin:0;background:#101012;color:#ddd;font:14px/1.4 sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;box-sizing:border-box}
+canvas{height:calc(100vh - 110px);aspect-ratio:9/16;background:#000;box-shadow:0 0 0 1px #333}
+.bar{display:flex;gap:10px;align-items:center;width:min(560px,94vw)} input{flex:1} button{padding:6px 14px;font:inherit}
+.note{opacity:.65;font-size:12px;max-width:94vw;text-align:center}
+body.render{padding:0;display:block;background:#000} body.render .bar,body.render .note{display:none} body.render canvas{height:auto;width:1080px;box-shadow:none;display:block}
+</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="bar"><button id="pp">▶ 재생</button><input id="sc" type="range" min="0" max="24" step="0.01" value="0"><span id="tt">0.00</span></div>
+<div class="note" id="note">불러오는 중…</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const RENDER = Q.has('render') || navigator.webdriver || window.parent !== window;
+if (RENDER) document.body.classList.add('render');
+const W = 1080, H = 1920, CX = 540, CY = 960;
+const MAIN = document.getElementById('c').getContext('2d');
+const OFFC = document.createElement('canvas'); OFFC.width = W; OFFC.height = H; const OFF = OFFC.getContext('2d');
+let x = MAIN;
+
+// ───────── 색 · 글꼴 ─────────
+const PAPER = '#EFE8DA', INK = '#1B1B1E', RED = '#E23B24', KRAFT = '#C8A678', BLU = '#2748D0', PINK = '#FF4F7B', YEL = '#F2C230', WHITE = '#FBF8F1';
+const KR = 'Black Han Sans', BODY = 'Noto Sans KR', MONO = 'Space Mono', MJ = 'Nanum Myeongjo', PEN = 'Nanum Pen Script';
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+
+// ───────── 도우미 ─────────
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
+const eo = k => 1 - Math.pow(1 - k, 3), eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+let BEAT = .5;
+const arrive = (b, at, len = .5, pw = 3) => Math.pow(seg(b, at - len, at), pw);
+const pop = (b, at, amt = .08) => b >= at ? 1 + amt * Math.exp(-(b - at) * BEAT * 14) * Math.cos((b - at) * BEAT * 30) : 1;
+const spr = (b, at, amp, f = 30, d = 13) => { const t = (b - at) * BEAT; return t < 0 ? 0 : amp * Math.exp(-t * d) * Math.sin(t * f); };
+const slam = (b, at, sec = .13) => b < at ? 1 : 1 - eo(clamp((b - at) * BEAT / sec));
+const flash = (b, at, sec = .18) => b >= at ? Math.exp(-(b - at) * BEAT / sec * 3) : 0;
+function font(size, f, w) { x.font = `${w || ''} ${size}px "${f}"`; }
+function txt(s, X, Y, size, o = {}) {
+  const { f = KR, w = '', col = INK, a = 1, align = 'center', stroke = 0, ls = 0, sx = 1, sy = 1, rot = 0 } = o;
+  if (a <= 0 || !s || size <= 0) return;
+  x.save(); x.globalAlpha *= a; x.translate(X, Y); x.rotate(rot); x.scale(sx, sy); font(size, f, w); x.textAlign = align; x.letterSpacing = ls + 'px';
+  x.textBaseline = 'alphabetic'; const m = x.measureText(s), dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  if (stroke) { x.lineWidth = stroke; x.lineJoin = 'round'; x.strokeStyle = col; x.strokeText(s, 0, dy); } else { x.fillStyle = col; x.fillText(s, 0, dy); }
+  x.restore(); }
+function tw(s, size, f = KR, w = '') { x.save(); font(size, f, w); const v = x.measureText(s).width; x.restore(); return v; }
+const fit = (s, maxW, max = 1e9, f = KR, w = '') => Math.min(max, 100 * maxW / Math.max(1, tw(s, 100, f, w)));
+const bg = col => { x.fillStyle = col; x.fillRect(0, 0, W, H); };
+const dot = (X, Y, r) => { x.beginPath(); x.arc(X, Y, Math.max(0, r), 0, 7); x.fill(); };
+const rnd = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const zoomAt = (px, py, s, fn) => { x.save(); x.translate(px, py); x.scale(s, s); x.translate(-px, -py); fn(); x.restore(); };
+const mult = fn => { x.save(); x.globalCompositeOperation = 'multiply'; fn(); x.restore(); };
+const line = (x0, y0, x1, y1, col, lw) => { x.strokeStyle = col; x.lineWidth = lw; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); };
+
+// 종이 결: 고운 알갱이 + 섬유. 장면 맨 위에 덮는다(한 번만 만든다)
+let GRAIN = null;
+function grain() { if (GRAIN) return GRAIN; const o = document.createElement('canvas'); o.width = 540; o.height = 960; const q = o.getContext('2d'), im = q.createImageData(540, 960), d = im.data; let s = 1234567;
+  const r = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  for (let i = 0; i < d.length; i += 4) { const v = r(), dark = v < .5; d[i] = d[i + 1] = d[i + 2] = dark ? 0 : 255; d[i + 3] = Math.abs(v - .5) * 2 * (dark ? 34 : 26); }
+  q.putImageData(im, 0, 0); q.lineWidth = .6;
+  for (let k = 0; k < 900; k++) { const X = r() * 540, Y = r() * 960, a = r() * 6.28, L = 6 + r() * 22; q.strokeStyle = r() < .6 ? 'rgba(60,40,20,.10)' : 'rgba(255,255,255,.16)'; q.beginPath(); q.moveTo(X, Y); q.quadraticCurveTo(X + Math.cos(a) * L / 2 + r() * 4, Y + Math.sin(a) * L / 2, X + Math.cos(a) * L, Y + Math.sin(a) * L); q.stroke(); }
+  return GRAIN = o; }
+const paperOver = (a = 1) => { x.save(); x.globalAlpha = a; x.drawImage(grain(), 0, 0, W, H); x.restore(); };
+// 글자를 격자로 읽기(칸마다 덮은 비율)
+const SMC = {};
+function sample(key, C, draw) { if (SMC[key]) return SMC[key];
+  const cols = Math.ceil(W / C), rows = Math.ceil(H / C), o = document.createElement('canvas'); o.width = cols; o.height = rows;
+  const q = o.getContext('2d', { willReadFrequently: true }); q.scale(1 / C, 1 / C); q.fillStyle = '#fff'; draw(q);
+  const d = q.getImageData(0, 0, cols, rows).data, g = new Float32Array(cols * rows); for (let i = 0; i < g.length; i++) g[i] = d[i * 4 + 3] / 255;
+  return SMC[key] = { g, cols, rows, C }; }
+const glyphDraw = (s, cx, cy, size, f = KR, w = '') => q => { q.font = `${w} ${size}px "${f}"`; q.textAlign = 'center'; q.textBaseline = 'alphabetic';
+  const m = q.measureText(s); q.fillText(s, cx, cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2); };
+// 손으로 자른 종이 조각(원점 기준). 가장자리가 조금 삐뚤고 그림자가 진다
+function scrap(w, h, col, seed, jag = 5, shadow = .3) {
+  const pts = [], edge = (x0, y0, x1, y1) => { const n = Math.max(2, Math.round(Math.hypot(x1 - x0, y1 - y0) / 24)), nx = -(y1 - y0), ny = x1 - x0, L = Math.hypot(nx, ny);
+    for (let i = 0; i < n; i++) { const k = i / n, o = (rnd(seed + pts.length * 1.37) - .5) * 2 * jag; pts.push([lerp(x0, x1, k) + nx / L * o, lerp(y0, y1, k) + ny / L * o]); } };
+  edge(-w / 2, -h / 2, w / 2, -h / 2); edge(w / 2, -h / 2, w / 2, h / 2); edge(w / 2, h / 2, -w / 2, h / 2); edge(-w / 2, h / 2, -w / 2, -h / 2);
+  x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath();
+  x.save(); x.shadowColor = `rgba(0,0,0,${shadow})`; x.shadowBlur = 24; x.shadowOffsetY = 10; x.fillStyle = col; x.fill(); x.restore();
+}
+// 손으로 그린 원(조금 찌그러지고 끝이 겹침)
+function wcirc(cx, cy, R, seed, prog = 1, col = INK, lw = 5) {
+  x.save(); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) { x.globalAlpha *= pass ? .55 : 1; x.beginPath(); const N = 80, end = 6.2832 * 1.06 * prog, s0 = seed + pass * 3.3;
+    for (let i = 0; i <= N; i++) { const th = end * i / N + s0, rr = R * (1 + .022 * Math.sin(3 * th + s0) + .012 * Math.sin(7 * th + s0 * 2)) + pass * 4 + i * .05; const X = cx + Math.cos(th) * rr, Y = cy + Math.sin(th) * rr; i ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+    x.stroke(); }
+  x.restore(); }
+
+// ───────── 박 목록 ─────────
+let TL, EV = [], SC = [], DUR = 24, FG = INK;
+const EVC = {}; const evs = k => EVC[k] || (EVC[k] = EV.filter(e => e.kind === k));
+const SCN = ['오려 붙이기', '인포그래픽', '리소 인쇄', '연필 스케치', '여덟 가지 손맛', '여백과 낙관', '글자 악보'];
+const S = {};
+function kara(str, idx, col, y = 300) {
+  const size = 46, chars = [...str], ws = chars.map(ch => ch === ' ' ? 22 : tw(ch, size, BODY, 900) + 6), total = ws.reduce((a, c) => a + c, 0); let X = CX - total / 2, n = 0;
+  chars.forEach((ch, i) => { if (ch !== ' ') { const onb = n === idx; txt(ch, X + ws[i] / 2, y, size, { f: BODY, w: 900, col, a: onb ? 1 : .36 }); if (onb) { x.fillStyle = col; x.fillRect(X + 4, y + 38, ws[i] - 8, 6); } n++; } X += ws[i]; }); }
+
+// ═════════ B1 오려 붙이기 (0–8) ═════════
+// 8분음표마다 종이 조각 하나가 «탁» 붙는다(글자 9 + 테이프 2 + 빨간 동그라미 + 도장). 7박에 바탕 종이가 빨강으로 바뀌고, 7.5 부터 조각이 흩어짐
+const P1 = [
+  { s: '글', X: 196, Y: 590, w: 212, h: 250, r: -.07, c: WHITE, fc: INK, f: KR, z: 180 }, { s: '자', X: 420, Y: 566, w: 200, h: 236, r: .05, c: INK, fc: WHITE, f: MJ, z: 170 },
+  { s: '에', X: 646, Y: 596, w: 214, h: 252, r: -.03, c: YEL, fc: INK, f: KR, z: 180 }, { s: '도', X: 876, Y: 572, w: 206, h: 240, r: .08, c: KRAFT, fc: INK, f: BODY, z: 170 },
+  { tape: 1, X: 300, Y: 462, w: 250, h: 58, r: -.1 },
+  { s: '박', X: 236, Y: 950, w: 300, h: 340, r: .04, c: RED, fc: WHITE, f: KR, z: 260 }, { s: '자', X: 548, Y: 930, w: 290, h: 330, r: -.05, c: WHITE, fc: INK, f: KR, z: 255 },
+  { s: '가', X: 852, Y: 958, w: 270, h: 320, r: .06, c: '#DCE6EE', fc: BLU, f: MJ, z: 235, grid: 1 },
+  { ring: 1 },
+  { s: '있', X: 350, Y: 1330, w: 372, h: 400, r: -.04, c: INK, fc: YEL, f: KR, z: 320 }, { s: '다', X: 742, Y: 1318, w: 356, h: 390, r: .05, c: WHITE, fc: RED, f: KR, z: 315 },
+  { tape: 1, X: 880, Y: 1136, w: 230, h: 58, r: .5 },
+  { stamp: 1, X: 818, Y: 356, r: .12 },
+];
+function tapeStrip(w, h, col) { x.fillStyle = col; x.beginPath(); x.moveTo(-w / 2, -h / 2); x.lineTo(w / 2, -h / 2); for (let k = 0; k <= 6; k++) x.lineTo(w / 2 + (k % 2 ? 0 : 9), -h / 2 + h * k / 6); x.lineTo(-w / 2, h / 2); for (let k = 6; k >= 0; k--) x.lineTo(-w / 2 - (k % 2 ? 0 : 9), -h / 2 + h * k / 6); x.closePath(); x.fill(); }
+S.B1 = b => {
+  const ST = evs('stroke'), FLIP = evs('flip')[0].b, fl = b >= FLIP; bg(fl ? RED : PAPER); FG = fl ? WHITE : INK;
+  // 재단판 눈금
+  x.strokeStyle = rgba(fl ? '#FFFFFF' : '#000000', .09); x.lineWidth = 2; x.beginPath(); for (let v = 60; v < H; v += 120) { x.moveTo(0, v); x.lineTo(W, v); } for (let v = 60; v < W; v += 120) { x.moveTo(v, 0); x.lineTo(v, H); } x.stroke();
+  const fly = Math.pow(seg(b, 7.5, 8), 2), shk = flash(b, FLIP, .12) * 14 * Math.sin(b * 90);
+  if (b < .5) { x.fillStyle = RED; dot(CX, CY, 16 * pop(b, 0, .5) * (1 - arrive(b, .5, .25))); }
+  x.save(); x.translate(shk, 0);
+  P1.forEach((p, i) => { const e = ST[i]; if (b < e.b && !p.ring) return; const k = slam(b, e.b, .1), dir = i % 2 ? 1 : -1;
+    if (p.ring) { const pr = seg(b, e.b - .45, e.b); if (pr > 0) wcirc(392 + shk, 942, 1, 2.1, 0), x.save(), x.translate(392, 942), x.scale(1.42, 1), wcirc(0, 0, 238, 2.1, pr, fl ? INK : RED, 9 + 5 * flash(b, e.b)), x.restore(); return; }
+    const ox = p.X - CX, oy = p.Y - CY, L = Math.hypot(ox, oy) || 1, fx = ox / L * 2300 * fly + dir * 300 * fly, fy = oy / L * 2300 * fly;
+    x.save(); x.translate(p.X + fx, p.Y + fy); x.rotate(p.r + dir * (.22 * k + 1.6 * fly) + (fl ? spr(b, FLIP, .05, 26, 9) * dir : 0)); x.scale(1 + .42 * k, 1 + .42 * k);
+    if (p.tape) tapeStrip(p.w, p.h, rgba(YEL, .82));
+    else if (p.stamp) { x.strokeStyle = fl ? WHITE : RED; x.lineWidth = 8; x.beginPath(); x.roundRect(-150, -62, 300, 124, 16); x.stroke(); txt('120 BPM', 0, -6, 52, { f: MONO, w: 700, col: fl ? WHITE : RED }); txt('한 박 0.5초', 0, 38, 26, { f: BODY, w: 900, col: fl ? WHITE : RED }); }
+    else { scrap(p.w, p.h, p.c, i * 9.1, 5);
+      if (p.grid) { x.save(); x.clip(); x.strokeStyle = rgba(BLU, .25); x.lineWidth = 1.5; x.beginPath(); for (let v = -200; v <= 200; v += 26) { x.moveTo(v, -220); x.lineTo(v, 220); x.moveTo(-220, v); x.lineTo(220, v); } x.stroke(); x.restore(); }
+      txt(p.s, 0, 4, p.z, { f: p.f, w: p.f === KR ? '' : p.f === MJ ? 800 : 900, col: p.fc }); }
+    x.restore(); });
+  x.restore();
+  const n = ST.filter(e => b >= e.b).length, la = seg(b, .4, .8) * (1 - fly);
+  txt('조각 하나 = 음 하나', 64, 300, 40, { f: BODY, w: 900, col: FG, a: la, align: 'left' });
+  txt(String(n).padStart(2, '0') + ' / 13', 600, 300, 40, { f: MONO, w: 700, col: FG, a: la, align: 'right' });
+  paperOver();
+};
+
+// ═════════ B2 인포그래픽 «이 영상을 숫자로» (8–16) ═════════
+// 탐이 울릴 때마다 표 한 칸이 채워진다. 숫자는 전부 timeline.json 에서 계산. 빨간 재생선은 실제 시각을 따라 움직인다
+let I2 = null;
+function info() { if (I2) return I2; const cnt = SC.map(s => EV.filter(e => e.b >= s.b0 && e.b < s.b0 + s.beats).length), tot = TL.total_beats, drop = SC[4].beats;
+  return I2 = { cnt, tot, bpm: TL.bpm, dur: TL.duration, mx: Math.max(...cnt), drop, pct: Math.round(drop / tot * 100), rest: SC[5] }; }
+S.B2 = b => {
+  const BN = evs('bounce'), D = info(), on = k => b >= BN[k].b, at = k => BN[k].b; bg('#F5F2EB'); FG = INK;
+  const zin = Math.pow(seg(b, 15.3, 16), 2.6), px = 64 + 952 * b / D.tot;
+  zoomAt(px, 912, Math.exp(zin * Math.log(60)), () => {
+    x.strokeStyle = 'rgba(0,0,0,.055)'; x.lineWidth = 2; x.beginPath(); for (let v = 64; v <= 1016; v += 68) { x.moveTo(v, 250); x.lineTo(v, 1560); } x.stroke();
+    txt('이 영상을 숫자로', 64, 300, 56, { f: BODY, w: 900, col: INK, align: 'left' }); txt('DATA SHEET', 1016, 304, 28, { f: MONO, w: 700, col: INK, align: 'right', a: .7 });
+    x.fillStyle = INK; x.fillRect(64, 352, 952, 8);
+    // 큰 숫자 셋(세어 올라감)
+    [[D.bpm, 'BPM', '한 박 0.5초'], [D.tot, '박', '4박 × 12마디'], [D.dur, '초', '세로 1080×1920']].forEach(([v, u, sub], k) => { if (!on(k)) return; const X0 = 64 + k * 326, cu = Math.round(v * eo(seg(b, at(k), at(k) + .35)));
+      x.fillStyle = k === 0 ? RED : INK; x.fillRect(X0, 392, 300 * eo(seg(b, at(k), at(k) + .3)), 6);
+      txt(String(cu), X0 - 4, 520, 148 * pop(b, at(k), .07), { f: BODY, w: 900, col: k === 0 ? RED : INK, align: 'left', ls: -6 });
+      txt(u, X0, 648, 44, { f: BODY, w: 900, col: INK, align: 'left' }); txt(sub, X0, 698, 26, { f: BODY, w: 500, col: INK, align: 'left', a: .7 }); });
+    // 장면 띠(박 수 비례)
+    if (on(3)) { const g = eo(seg(b, at(3), at(3) + .45)); txt('장면 길이(박)', 64, 800, 30, { f: BODY, w: 900, col: INK, align: 'left' });
+      SC.forEach((s, i) => { const X0 = 64 + 952 * s.b0 / D.tot, wd = 952 * s.beats / D.tot - 6, vis = clamp((g * 952 - (X0 - 64)) / wd); if (vis <= 0) return;
+        x.fillStyle = i === 1 ? RED : i % 2 ? '#3A3A40' : INK; x.fillRect(X0, 850, wd * vis, 124);
+        if (vis > .9) { txt(String(s.beats), X0 + 14, 912, 54, { f: BODY, w: 900, col: '#F5F2EB', align: 'left' }); txt('B' + (i + 1), X0 + 2, 1004, 24, { f: MONO, w: 700, col: INK, align: 'left', a: .75 }); } }); }
+    // 막대: 장면마다 박에 맞춘 사건 수
+    if (on(4)) { txt('장면별 박에 맞춘 사건 수', 64, 1080, 30, { f: BODY, w: 900, col: INK, align: 'left' }); x.fillStyle = INK; x.fillRect(64, 1478, 560, 5);
+      D.cnt.forEach((v, i) => { const g = eo(seg(b, at(4) + i * .05, at(4) + .4 + i * .05)), hh = 330 * v / D.mx * g, X0 = 70 + i * 80; x.fillStyle = v === D.mx ? RED : INK; x.fillRect(X0, 1478 - hh, 58, hh);
+        txt(String(Math.round(v * g)), X0 + 29, 1478 - hh - 26, 30, { f: MONO, w: 700, col: v === D.mx ? RED : INK }); txt('B' + (i + 1), X0 + 29, 1512, 22, { f: MONO, w: 700, col: INK, a: .75 }); }); }
+    // 고리: 드롭이 차지하는 비율
+    if (on(5)) { const g = eo(seg(b, at(5), at(5) + .45)), cx = 836, cy = 1300, R = 128; x.lineWidth = 56; x.strokeStyle = 'rgba(0,0,0,.12)'; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+      x.strokeStyle = RED; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + 6.2832 * D.drop / D.tot * g); x.stroke();
+      txt(Math.round(D.pct * g) + '%', cx, cy, 66, { f: BODY, w: 900, col: INK }); txt(`드롭 ${D.drop} / ${D.tot}박`, cx, 1508, 30, { f: BODY, w: 900, col: INK }); }
+    // 손글씨 주석 둘
+    if (on(6)) { const a = seg(b, at(6), at(6) + .08), i = D.cnt.indexOf(D.mx), X0 = 99 + i * 80; x.globalAlpha = a; wcirc(X0, 1118, 44, 1.2, eo(seg(b, at(6), at(6) + .3)), BLU, 5); x.globalAlpha = 1; txt('제일 바쁜 장면', X0 + 60, 1112, 58, { f: PEN, col: BLU, align: 'left', a, rot: -.04 }); }
+    if (on(7)) { const a = seg(b, at(7), at(7) + .08), s = D.rest, X0 = 64 + 952 * (s.b0 + s.beats / 2) / D.tot; line(X0, 846, X0 - 30, 772, BLU, 5); txt(`쉼 ${s.beats}박`, X0 - 40, 748, 62, { f: PEN, col: BLU, a, align: 'right', rot: .03 }); }
+    // 재생선
+    if (on(3)) { x.fillStyle = on(8) ? RED : INK; x.fillRect(px - 3, 826, 6, 172); x.beginPath(); x.moveTo(px - 16, 826); x.lineTo(px + 16, 826); x.lineTo(px, 848); x.closePath(); x.fill();
+      if (on(8)) txt('지금 ' + (b * BEAT).toFixed(1) + '초', px, 792, 34 * pop(b, at(8), .2), { f: MONO, w: 700, col: RED }); }
+  });
+  const k = Math.pow(seg(b, 15.8, 16), 2); if (k > 0) { x.fillStyle = rgba(RED, k); x.fillRect(0, 0, W, H); }
+  paperOver(.7);
+};
+
+// ═════════ B3 리소 인쇄 (16–24) ═════════
+// 박마다 한 줄씩 «찍힌다»: 파랑이 먼저, 분홍이 어긋나게 겹쳐 밀려 들어옴(겹친 곳은 보라). 21(종)에 어긋남이 0 으로 맞는다. 노란 해가 층마다 올라감
+const L3 = ['한 박에', '한 낱말', '한 층씩', '올라간다'], Y3 = [500, 790, 1080, 1370];
+S.B3 = b => {
+  const FL = evs('floor'), EX = evs('exit'), HOP = evs('hop'), DING = evs('ding')[0].b; bg('#F3EEE3'); FG = INK;
+  const mis = b < DING ? 1 : Math.exp(-(b - DING) * BEAT * 16) * Math.cos((b - DING) * BEAT * 34), ox = 16 * mis, oy = 11 * mis;
+  // 노란 해(망점)
+  let sy = 1760; FL.forEach(e => { sy -= 300 * eio(seg(b, e.b - .5, e.b)); }); sy -= 500 * eio(seg(b, 22, 24));
+  mult(() => { x.fillStyle = YEL; dot(CX + 120, sy, 430 * pop(b, 16, .06)); x.fillStyle = rgba(PINK, .85); x.beginPath(); for (let yy = sy - 430; yy < sy + 430; yy += 22) for (let xx = CX - 310; xx < CX + 550; xx += 22) { const d = Math.hypot(xx - CX - 120, yy - sy); if (d < 425) { const r = 7.5 * clamp((yy - sy + 200) / 500); if (r > .6) { x.moveTo(xx + r, yy); x.arc(xx, yy, r, 0, 7); } } } x.fill(); });
+  L3.forEach((s, j) => { const e = FL[j]; if (b < e.b) return; const size = fit(s, 900, 300), ex = EX[j], out = Math.pow(seg(b, ex.b, ex.b + .5), 2), X = CX + 1500 * out, y = Y3[j], sc = 1 + .07 * slam(b, e.b, .1);
+    const drawLine = (dx, dy, col) => { if (j === 3 && b >= DING) { let X2 = X - tw(s, size) / 2; [...s].forEach((ch, q) => { const w = tw(ch, size), h = HOP[q]; txt(ch, X2 + w / 2 + dx, y + dy + (h ? -60 * Math.sin(Math.PI * seg(b, h.b, h.b + .3)) : 0), size * sc, { col, rot: .06 * out }); X2 += w; }); } else txt(s, X + dx, y + dy, size * sc, { col, rot: .06 * out }); };
+    mult(() => { drawLine(0, 0, BLU); x.beginPath(); x.rect(0, y - 190, W * eo(seg(b, e.b, e.b + .45)) + 1500 * out, 380); x.clip(); drawLine(ox, oy, PINK); });
+    txt(`${j + 1}도`, 64, y - 150, 26, { f: MONO, w: 700, col: BLU, align: 'left', a: 1 - out }); });
+  // 재단선 · 맞춤표 · 잉크 견본
+  x.strokeStyle = INK; x.lineWidth = 3; x.beginPath(); for (const [cx, cy, sx2, sy2] of [[60, 270, 1, 1], [1020, 270, -1, 1], [60, 1530, 1, -1], [1020, 1530, -1, -1]]) { x.moveTo(cx, cy - sy2 * 34); x.lineTo(cx, cy - sy2 * 4); x.moveTo(cx - sx2 * 34, cy); x.lineTo(cx - sx2 * 4, cy); } x.stroke();
+  mult(() => { for (const [col, dx, dy] of [[BLU, 0, 0], [PINK, ox, oy]]) { x.strokeStyle = col; x.lineWidth = 4; x.beginPath(); x.arc(960 + dx, 330 + dy, 22, 0, 7); x.moveTo(928 + dx, 330 + dy); x.lineTo(992 + dx, 330 + dy); x.moveTo(960 + dx, 298 + dy); x.lineTo(960 + dx, 362 + dy); x.stroke(); }
+    [BLU, PINK, YEL].forEach((c, k) => { x.fillStyle = c; x.fillRect(64 + k * 50, 306, 44, 44); }); });
+  txt('2도 인쇄', 228, 320, 28, { f: BODY, w: 900, col: INK, align: 'left' }); txt(`어긋남 ${Math.round(Math.abs(ox))}px`, 228, 352, 24, { f: MONO, w: 700, col: b >= DING ? BLU : PINK, align: 'left' });
+  if (b >= DING) txt('딱!', 870, 420, 110 * pop(b, DING, .2), { f: PEN, col: INK, rot: -.12, a: 1 - seg(b, 22, 22.4) });
+  paperOver(1.5);
+};
+
+// ═════════ B4 연필 스케치 «점점 더 크게» (24–28) ═════════
+// 모눈 공책. 박마다 더 큰 원을 손으로 그리고 빗금으로 칠한다. 마지막엔 흑연이 종이를 덮음
+const R4 = [34, 78, 140, 226, 320, 410, 510, 620, 740, 880], W4 = ['점', '점점', '점점 더', '점점 더 크게'];
+S.B4 = b => {
+  const T = [...evs('chip'), ...evs('hl')].map(e => e.b), DROP = evs('drop')[0].b; let k = 0; while (k + 1 < T.length && b >= T[k + 1]) k++;
+  bg('#F6F3EA'); FG = INK; const lb = b - T[k], cy = 900, fin = Math.pow(seg(b, 27.75, DROP), 1.4), PC = '#2C2C34', R = R4[k];
+  x.strokeStyle = rgba(BLU, .2); x.lineWidth = 2; x.beginPath(); for (let v = 20; v < H; v += 52) { x.moveTo(0, v); x.lineTo(W, v); } for (let v = 40; v < W; v += 52) { x.moveTo(v, 0); x.lineTo(v, H); } x.stroke();
+  line(130, 0, 130, H, rgba(RED, .5), 3);
+  for (let q = 0; q < k; q++) wcirc(CX, cy, R4[q], q * 1.7, 1, rgba(PC, .5), 3.5);
+  // 빗금(지금 원 안)
+  const pr = eo(clamp(lb / .22)); x.save(); x.beginPath(); x.arc(CX, cy, R, 0, 7); x.clip(); x.strokeStyle = rgba(PC, .62); x.lineWidth = 4; x.lineCap = 'round'; x.beginPath();
+  const sp = Math.max(13, 30 - k * 1.8); for (let d = -R * 2, n = 0; d < R * 2 * pr * 2 - R * 2; d += sp, n++) { const j = (rnd(n * 3.1 + k) - .5) * 9; x.moveTo(CX + d - R + j, cy + R); x.quadraticCurveTo(CX + d + j * 2, cy + j, CX + d + R - j, cy - R); }
+  x.stroke(); x.restore();
+  wcirc(CX, cy, R, k * 1.7, eo(clamp(lb / .16)), PC, 7);
+  const s = W4[Math.min(k, 3)];
+  if (k < 4) { txt(s, CX + 30, cy + R + 150 + k * 8, [150, 180, 215, 240][k] * pop(b, T[k], .1), { f: PEN, col: PC, rot: -.03 }); }
+  else { const sz = Math.min(fit(s, R * 1.5, 1e9, PEN), 300) * pop(b, T[k], .08), wd = tw(s, sz, PEN); x.save(); x.translate(CX, cy); x.rotate(-.03); x.fillStyle = '#F6F3EA'; x.beginPath(); x.roundRect(-wd / 2 - 30, -sz * .42, wd + 60, sz * .84, 20); x.fill(); x.restore(); txt(s, CX, cy, sz, { f: PEN, col: PC, rot: -.03 }); }
+  // 치수선
+  if (R < 480) { const yd = cy - R - 54; line(CX - R, yd, CX + R, yd, PC, 3); line(CX - R, yd - 14, CX - R, yd + 14, PC, 3); line(CX + R, yd - 14, CX + R, yd + 14, PC, 3); txt('지름 ' + R * 2, CX, yd - 40, 64, { f: PEN, col: PC }); }
+  txt(String(k + 1).padStart(2, '0') + ' / 10', 1016, 300, 34, { f: MONO, w: 700, col: PC, align: 'right', a: .8 });
+  if (fin > 0) { x.save(); x.strokeStyle = PC; x.lineWidth = 60; x.lineCap = 'round'; x.beginPath(); const n = Math.floor(fin * 44); for (let q = 0; q < n; q++) { const yy = q * 46; x.moveTo(q % 2 ? -40 : W + 40, yy - 60); x.lineTo(q % 2 ? W + 40 : -40, yy + 60); } x.stroke(); x.restore(); }
+  paperOver();
+};
+
+// ═════════ B5 여덟 가지 손맛 (28–36) ═════════
+const M5 = [
+  { s: '글', m: 'cut', bg: BLU, fg: WHITE, label: '색종이' }, { s: '자', m: 'news', bg: '#E2DDD0', fg: INK, label: '신문' },
+  { s: '에', m: 'stamp', bg: PAPER, fg: RED, label: '도장' }, { s: '도', m: 'tape', bg: '#2F6B55', fg: WHITE, label: '마스킹테이프' },
+  { s: '박', m: 'sticker', bg: YEL, fg: INK, label: '스티커' }, { s: '자', m: 'stitch', bg: '#E8E0CD', fg: RED, label: '십자수' },
+  { s: '가', m: 'stencil', bg: KRAFT, fg: INK, label: '스텐실' }, { s: '있다', m: 'water', bg: WHITE, fg: INK, label: '수채' },
+];
+const G5Y = 930, g5size = (s, f = KR, w = '') => fit(s, s.length > 1 ? 940 : 960, 1150, f, w);
+const g5 = (s, C) => sample('b5' + s + C, C, glyphDraw(s, CX, G5Y, g5size(s)));
+const MAT = {
+  cut(B, lb) { const size = g5size(B.s), cols = [INK, RED, YEL, WHITE], op = eo(clamp(lb / .35));
+    cols.forEach((c, k) => { const d = (3 - k) * 26 * op; x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 20; x.shadowOffsetY = 10; txt(B.s, CX + d, G5Y + d, size, { col: c }); x.restore(); });
+    x.save(); x.translate(180, 1380); x.rotate(-.2); scrap(170, 170, YEL, 4, 4); x.restore(); x.save(); x.translate(900, 460); x.rotate(.3); scrap(130, 200, RED, 7, 4); x.restore(); },
+  news(B, lb) { x.fillStyle = INK; x.fillRect(64, 380, 952, 10); x.fillRect(64, 398, 952, 3); x.fillRect(64, 1420, 952, 3);
+    x.fillStyle = 'rgba(27,27,30,.34)'; for (let c = 0; c < 4; c++) for (let r = 0; r < 60; r++) { const yy = 420 + r * 17; if (yy > 1410) break; x.fillRect(64 + c * 242, yy, 222 * (r % 9 === 8 ? .55 : 1), 6); }
+    const size = g5size(B.s, MJ, 800) * .9; x.fillStyle = B.bg; x.fillRect(150, G5Y - 400, 780, 800); txt(B.s, CX, G5Y, size, { f: MJ, w: 800, col: INK });
+    x.save(); x.translate(160, 480); x.rotate(-.05); x.fillStyle = RED; x.fillRect(-10, -44, 170 * eo(clamp(lb / .25)), 88); txt('호외', 76, 0, 60, { f: MJ, w: 800, col: WHITE, a: seg(lb, .1, .2) }); x.restore(); },
+  stamp(B, lb) { const size = g5size(B.s) * .8, k = slam(lb * 1, 0, .12), q = OFF; q.clearRect(0, 0, W, H); const px = x; x = q;
+    x.save(); x.translate(CX, G5Y); x.rotate(-.1); x.scale(1 + .25 * k, 1 + .25 * k); x.strokeStyle = RED; x.lineWidth = 34; x.beginPath(); x.roundRect(-430, -470, 860, 940, 60); x.stroke(); x.lineWidth = 8; x.beginPath(); x.roundRect(-380, -420, 760, 840, 34); x.stroke(); txt(B.s, 0, 0, size, { col: RED }); x.restore();
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.beginPath(); for (let i = 0; i < 1500; i++) { const X = rnd(i * 1.3) * W, Y = 380 + rnd(i * 2.9) * 1100, r = 1 + Math.pow(rnd(i * 4.7), 5) * 22; x.moveTo(X + r, Y); x.arc(X, Y, r, 0, 7); } x.fill(); x.globalCompositeOperation = 'source-over'; x = px;
+    mult(() => x.drawImage(OFFC, 0, 0)); },
+  tape(B, lb) { x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 2; x.beginPath(); for (let v = 30; v < H; v += 60) { x.moveTo(0, v); x.lineTo(W, v); } for (let v = 30; v < W; v += 60) { x.moveTo(v, 0); x.lineTo(v, H); } x.stroke();
+    const G = g5(B.s, 60), { g, cols, rows, C } = G, TC = [YEL, '#FF9DB0', WHITE, '#8FD3C8']; let n = 0;
+    for (let r = 0; r < rows; r++) { let c = 0; while (c < cols) { if (g[r * cols + c] < .5) { c++; continue; } let c1 = c; while (c1 + 1 < cols && g[r * cols + c1 + 1] >= .5) c1++;
+        const wd = (c1 - c + 1) * C + 18, pr = eo(clamp((lb - n * .012) / .2)); x.save(); x.translate((c + c1 + 1) / 2 * C, (r + .5) * C); x.rotate((rnd(n * 5.7) - .5) * .05); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 8; x.shadowOffsetY = 4; tapeStrip(wd * pr, C - 6, rgba(TC[n % 4], .93)); x.restore(); c = c1 + 1; n++; } } },
+  sticker(B, lb) { const size = g5size(B.s) * .92, wob = .03 * Math.sin(lb * 6);
+    x.save(); x.translate(CX, G5Y); x.rotate(-.05 + wob); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 26; x.shadowOffsetY = 14; txt(B.s, 0, 0, size, { col: WHITE, stroke: 70 }); x.restore();
+    x.save(); x.translate(CX, G5Y); x.rotate(-.05 + wob); txt(B.s, 0, 0, size, { col: WHITE, stroke: 70 }); txt(B.s, 0, 0, size, { col: RED }); x.restore();
+    const st = (X, Y, r, col, t, rot) => { x.save(); x.translate(X, Y); x.rotate(rot); x.scale(pop(lb, .12, .3), pop(lb, .12, .3)); x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 14; x.shadowOffsetY = 8; x.fillStyle = WHITE; dot(0, 0, r + 12); x.shadowColor = 'transparent'; x.fillStyle = col; dot(0, 0, r); txt(t, 0, 0, r * .62, { f: MONO, w: 700, col: WHITE }); x.restore(); };
+    st(850, 470, 92, BLU, '120', .2); st(210, 1390, 76, INK, '4/4', -.2); },
+  stitch(B, lb) { x.strokeStyle = 'rgba(90,70,40,.13)'; x.lineWidth = 2; x.beginPath(); for (let v = 0; v < H; v += 10) { x.moveTo(0, v); x.lineTo(W, v); } for (let v = 0; v < W; v += 10) { x.moveTo(v, 0); x.lineTo(v, H); } x.stroke();
+    const G = g5(B.s, 30), { g, cols, rows, C } = G, lim = lb / .45 * rows; x.lineCap = 'round'; x.lineWidth = 7;
+    const X = (c, r, col) => { x.strokeStyle = col; x.beginPath(); x.moveTo(c * C + 5, r * C + 5); x.lineTo(c * C + C - 5, r * C + C - 5); x.moveTo(c * C + C - 5, r * C + 5); x.lineTo(c * C + 5, r * C + C - 5); x.stroke(); };
+    for (let r = 0; r < rows; r++) { if (r > lim) break; for (let c = 0; c < cols; c++) if (g[r * cols + c] > .5) X(c, r, (c + r) % 7 === 0 ? '#B32A17' : RED); }
+    for (let c = 2; c < cols - 2; c++) { if (c % 2 === 0) { X(c, 13, BLU); X(c, 49, BLU); } } for (let r = 13; r <= 49; r++) if (r % 2) { X(2, r, BLU); X(cols - 3, r, BLU); } },
+  stencil(B, lb) { x.strokeStyle = 'rgba(80,50,20,.16)'; x.lineWidth = 5; x.beginPath(); for (let v = 0; v < W; v += 22) { x.moveTo(v, 0); x.lineTo(v, H); } x.stroke();
+    const size = g5size(B.s), q = OFF, px = x; q.clearRect(0, 0, W, H); x = q; x.save(); x.shadowColor = INK; x.shadowBlur = 34; txt(B.s, CX, G5Y, size, { col: INK }); x.restore();
+    x.fillStyle = INK; x.beginPath(); const G = g5(B.s, 30); for (let i = 0; i < 1500; i++) { const c = Math.floor(rnd(i * 1.9) * G.cols), r = Math.floor(rnd(i * 3.3) * G.rows); if (G.g[r * G.cols + c] > .02 && G.g[r * G.cols + c] < .98 || rnd(i * 7.1) < .04 && r > 12 && r < 50) { const X = (c + rnd(i * 5.1) * 2 - .5) * 30, Y = (r + rnd(i * 6.7) * 2 - .5) * 30, rr = 1 + rnd(i * 8.3) * 5; x.moveTo(X + rr, Y); x.arc(X, Y, rr, 0, 7); } } x.fill();
+    x.globalCompositeOperation = 'destination-out'; for (const yy of [G5Y - 190, G5Y + 150]) x.fillRect(0, yy, W, 20); x.fillRect(CX + 40, 300, 20, 1300); x.globalCompositeOperation = 'source-over'; x = px;
+    x.globalAlpha = .93; x.drawImage(OFFC, 0, 0); x.globalAlpha = 1;
+    txt('↑↑  이쪽이 위', 64, 430, 50, { f: BODY, w: 900, col: INK, align: 'left', a: .85 }); txt('취급주의', 1016, 1440, 60, { f: KR, col: RED, align: 'right', rot: -.04 }); },
+  water(B, lb) { const size = g5size(B.s), sp = eo(clamp(lb / .5));
+    mult(() => { x.filter = 'blur(40px)'; x.fillStyle = rgba(BLU, .45); dot(300, 700, 260 * sp); x.fillStyle = rgba(YEL, .7); dot(820, 1180, 300 * sp); x.fillStyle = rgba(PINK, .5); dot(600, 620, 220 * sp);
+      x.filter = `blur(${26 * sp}px)`; txt(B.s, CX, G5Y, size, { col: rgba(RED, .55) }); x.filter = 'blur(7px)'; txt(B.s, CX + 6, G5Y + 8, size, { col: rgba(BLU, .5) }); x.filter = 'none'; txt(B.s, CX, G5Y, size, { col: rgba('#3A2A6B', .86) }); });
+    x.fillStyle = rgba('#3A2A6B', .7); for (let i = 0; i < 26; i++) { const a = rnd(i * 2.2) * 6.28, d = 380 + rnd(i * 3.4) * 330 * sp; dot(CX + Math.cos(a) * d, G5Y + Math.sin(a) * d * .8, 3 + Math.pow(rnd(i * 5.9), 3) * 16); } },
+};
+S.B5 = b => {
+  const GE = evs('genre'), i = clamp(Math.floor(b - GE[0].b), 0, 7), e = GE[i], B = M5[i], lb = b - e.b; bg(B.bg); FG = i === 0 || i === 3 ? WHITE : INK;
+  zoomAt(CX, G5Y, (1 + .07 * slam(b, e.b, .11)) * (1.04 - .04 * lb), () => MAT[B.m](B, lb));
+  paperOver(i === 6 ? 1.6 : 1);
+  kara('글자에도 박자가 있다', i === 7 ? -1 : i, FG);
+  const L = evs('label')[i], la = seg(b, L.b - .02, L.b + .03);
+  if (la > 0) { x.save(); x.globalAlpha = la; x.translate(64 + 150, 1486); x.rotate(-.03); x.scale(pop(b, L.b, .12), pop(b, L.b, .12)); const wd = Math.max(tw(B.label, 54, BODY, 900) + 70, 220); x.translate(wd / 2 - 150, 0); scrap(wd, 130, WHITE, i * 3.3, 3, .25);
+    txt(String(i + 1).padStart(2, '0') + ' / 08', -wd / 2 + 26, -34, 24, { f: MONO, w: 700, col: INK, align: 'left', a: .7 }); txt(B.label, -wd / 2 + 26, 18, 54, { f: BODY, w: 900, col: INK, align: 'left' }); x.restore(); }
+};
+
+// ═════════ B6 여백과 낙관 (36–40) ═════════
+// 북이 빠진 네 박. 한지 위에 먹 고리가 천천히 돌아 그려지고(36→), 붉은 도장이 떨어져 38 에 «쉼» 찍힘. 39 세로쓰기 한 줄
+S.B6 = b => {
+  const SH = evs('shwi')[0].b, HANG = evs('hang')[0].b, SNAP = evs('snap')[0].b, LAND = evs('land')[0].b, RT = evs('rest_text')[0].b; bg('#ECE4D2'); FG = INK;
+  const landed = b >= LAND, cx = 500, cy = 900, R = 330, pr = eio(seg(b, SH, LAND - .1)), sh = landed ? flash(b, LAND, .12) * 12 * Math.sin(b * 95) : 0;
+  x.save(); x.translate(sh, 0);
+  // 먹 고리: 굵기가 변하고 끝으로 갈수록 갈라진다
+  x.lineCap = 'round'; const N = 150, end = Math.floor(N * pr * .93);
+  for (let i = 0; i < end; i++) { const u = i / N, th = -2.2 + u * 6.2832, wd = 62 * (.55 + .45 * Math.sin(u * 3.3 + .4)) * (1 - .35 * u);
+    for (let hair = 0; hair < 6; hair++) { const off = (hair - 2.5) / 2.5 * wd / 2, dry = u > .55 && rnd(hair * 9.1 + Math.floor(i / 5) * 1.7) < (u - .5) * 1.4; if (dry) continue;
+      x.strokeStyle = rgba('#141416', .92 - .25 * u); x.lineWidth = wd / 5; x.beginPath(); x.arc(cx, cy, R + off, th, th + 6.2832 / N * 1.6); x.stroke(); } }
+  // 도장
+  if (b >= HANG - .5) { const SZ = 250, hang = -470; let dy = b < SNAP ? lerp(hang - 700, hang, arrive(b, HANG, .5, 2)) - spr(b, HANG, 24, 22, 7) : landed ? 0 : lerp(hang, 0, arrive(b, LAND, .5, 2.3));
+    const k = landed ? 1 : 1.25; x.save(); x.translate(cx, cy + dy); x.rotate(landed ? -.05 : -.05 + .08 * Math.sin((b - HANG) * 6)); x.scale(k, k);
+    if (!landed) { x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 40; x.shadowOffsetY = 40; }
+    x.fillStyle = '#C8301C'; x.beginPath(); x.roundRect(-SZ / 2, -SZ / 2, SZ, SZ, 18); x.fill(); x.shadowColor = 'transparent';
+    x.strokeStyle = '#ECE4D2'; x.lineWidth = 7; x.strokeRect(-SZ / 2 + 18, -SZ / 2 + 18, SZ - 36, SZ - 36); txt('쉼', 0, 4, 170, { f: MJ, w: 800, col: '#ECE4D2' });
+    if (landed) { x.fillStyle = '#ECE4D2'; for (let i = 0; i < 90; i++) dot((rnd(i * 1.7) - .5) * SZ, (rnd(i * 3.1) - .5) * SZ, .8 + Math.pow(rnd(i * 5.3), 4) * 7); }
+    x.restore();
+    if (landed) { const t = (b - LAND) * BEAT; x.fillStyle = '#C8301C'; for (let i = 0; i < 14; i++) { const a = rnd(i * 2.3) * 6.28, d = 150 + rnd(i * 4.1) * 120 * eo(clamp(t / .2)); dot(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 2 + rnd(i * 6.1) * 6); } } }
+  x.restore();
+  // 세로쓰기
+  const col = [...'쉼도 박자다'], ra = seg(b, RT - .02, RT + .04); let yy = 520; col.forEach((ch, i) => { if (ch === ' ') { yy += 50; return; } txt(ch, 930, yy, 96 * pop(b, RT + i * .06, .1), { f: MJ, w: 800, col: INK, a: ra * seg(b, RT + i * .06 - .02, RT + i * .06 + .03) }); yy += 116; });
+  txt('쉼표 2박', 930, 1300, 30, { f: BODY, w: 900, col: '#C8301C', a: seg(b, SH + .3, SH + .6) });
+  line(930, 380, 930, 440, INK, 3);
+  paperOver(1.8);
+};
+
+// ═════════ B7 글자 악보 (40–48) ═════════
+// 40 오선이 그려지고(세 단) → 42 글자가 음표가 되어 꽂힘 → 44 부터 16분음표마다 음표 하나씩 붉게 → 46 마지막 음표 «다»에서 모두 한 점(늘임표)
+const N7 = [['글자에도', [-2, 1, -1, 2]], ['박자가', [0, 3, -2]], ['있다', [1, -3]]], Y7 = [560, 950, 1340];
+S.B7 = b => {
+  const Z1 = evs('zoom1')[0].b, Z2 = evs('zoom2')[0].b, LI = evs('light'), COL = evs('collapse')[0].b, after = b >= COL; bg(PAPER); FG = INK;
+  const p = Math.pow(seg(b, COL - .3, COL), 2.2);
+  if (!after) zoomAt(CX, CY, (1 - p) * (1 + .03 * slam(b, Z2, .12)), () => {
+    let n = 0;
+    N7.forEach(([s, pit], i) => { const yc = Y7[i], g = eo(seg(b, 40 + i * .25, 40.9 + i * .25)); x.fillStyle = INK;
+      for (let l = -2; l <= 2; l++) x.fillRect(80, yc + l * 34 - 2, 920 * g, 4);
+      if (g > .98) { x.fillRect(80, yc - 70, 8, 140); x.fillRect(992, yc - 70, 8, 140); x.fillRect(970, yc - 70, 5, 140); }
+      const ta = seg(b, 41 + i * .2, 41.1 + i * .2); txt('4', 150, yc - 34, 92 * pop(b, 41 + i * .2, .15), { f: MJ, w: 800, col: INK, a: ta }); txt('4', 150, yc + 36, 92 * pop(b, 41 + i * .2, .15), { f: MJ, w: 800, col: INK, a: ta });
+      if (b < Z1) { n += pit.length; return; }
+      const ch = [...s], xs = ch.map((_, k) => ch.length === 2 ? 440 + k * 330 : 300 + k * (620 / (ch.length - 1))), top = yc - 196;
+      const st = ch.map((c, k) => { const id = n + k, e = id < 8 ? LI[id] : { b: COL - .25 }, lit = b >= e.b, hop = lit ? -46 * Math.sin(Math.PI * seg(b, e.b, e.b + .4)) : 0, k0 = slam(b, Z1 + id * .04, .1); return { c, X: xs[k], Y: yc + pit[k] * 17 + hop, lit, e, sc: 1 + .5 * k0, vis: b >= Z1 + id * .04 }; });
+      x.strokeStyle = INK; x.lineWidth = 24; x.beginPath(); x.moveTo(st[0].X + 70, top); x.lineTo(st[st.length - 1].X + 78, top - 26); if (st[0].vis) x.stroke();
+      st.forEach((o, k) => { if (!o.vis) return; const tt2 = k / (st.length - 1 || 1), ty = top - 26 * tt2; line(o.X + 74, o.Y, o.X + 74, ty - 8, INK, 8);
+        if (o.lit) { const u = seg(b, o.e.b, o.e.b + 1.1); x.strokeStyle = rgba(RED, 1 - u); x.lineWidth = 6; x.beginPath(); x.arc(o.X, o.Y, 84 + 110 * eo(u), 0, 7); x.stroke(); }
+        x.fillStyle = o.lit ? RED : INK; dot(o.X, o.Y, 80 * o.sc); txt(o.c, o.X, o.Y + 3, 104 * o.sc, { col: PAPER }); });
+      n += pit.length; });
+    txt('글자 악보 · ♩= 120', 80, 290, 40, { f: BODY, w: 900, col: INK, align: 'left', a: seg(b, 40.1, 40.4) });
+  });
+  if (b >= COL - .12) { x.fillStyle = RED; dot(CX, CY, 16 * (after ? pop(b, COL, .6) * pop(b, 47, .3) : seg(b, COL - .12, COL))); }
+  if (after) { const g = eo(seg(b, COL, COL + .5)); x.strokeStyle = INK; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.arc(CX, CY + 10, 74, Math.PI, Math.PI + Math.PI * g); x.stroke();
+    for (let j = 0; j < 3; j++) { const u = (b - COL - j * .22) / 1.7; if (u <= 0 || u >= 1) continue; x.strokeStyle = rgba(RED, (1 - u) * .8); x.lineWidth = 2 + 8 * (1 - u); x.beginPath(); x.arc(CX, CY, 110 + 1000 * eo(u), 0, 7); x.stroke(); }
+    const a = seg(b, COL + .5, COL + .6) * (1 - seg(b, 47.4, 47.9)); txt('글자에도 박자가 있다', CX, 1120, 56, { f: MJ, w: 800, col: INK, a }); txt('늘임표 · 처음으로', CX, 1194, 30, { f: BODY, w: 900, col: INK, a: a * .7 }); }
+  paperOver();
+};
+
+// ───────── 고정 층 ─────────
+function fixedLayer(b, si) {
+  const hide = (si === 6 && b >= 46) ? 1 - seg(b, 47.4, 47.9) : 1, a = .9 * hide;
+  txt('TYPE × BEAT · B면', 64, 120, 30, { f: MONO, w: 700, col: FG, a, align: 'left' });
+  txt(String(si + 1).padStart(2, '0') + ' · ' + SCN[si], 64, 166, 28, { f: BODY, w: 500, col: FG, a: a * .85, align: 'left' });
+  const bi = Math.floor(b + 1e-6) % 4;
+  for (let k = 0; k < 4; k++) { const onb = k === bi, r = onb ? 11 * pop(b, Math.floor(b + 1e-6), .5) : 7; x.fillStyle = FG; x.globalAlpha = (onb ? 1 : .3) * hide; dot(900 + k * 40, 120, r); } x.globalAlpha = 1;
+}
+function curScene(b) { let i = 0; while (i + 1 < SC.length && b >= SC[i + 1].b0) i++; return i; }
+function render(t) {
+  t = clamp(t, 0, DUR - 1e-4); const b = t / BEAT + 1e-7, i = curScene(b); x = MAIN;
+  x.save(); x.globalAlpha = 1; x.shadowBlur = 0; x.shadowColor = 'transparent'; x.filter = 'none'; x.globalCompositeOperation = 'source-over'; S['B' + (i + 1)](b); x.restore();
+  fixedLayer(b, i);
+}
+
+// ───────── 재생기 ─────────
+const sc = document.getElementById('sc'), pp = document.getElementById('pp'), tt = document.getElementById('tt'), note = document.getElementById('note');
+let playing = false, actx = null, zero = 0, LAT = 0, ABUF = null, wall = 0, from = 0;
+function draw(t) { render(t); sc.value = t; tt.textContent = t.toFixed(2); const b = t / BEAT, i = curScene(b);
+  note.textContent = `B${i + 1} ${SCN[i]} · ${b.toFixed(2)}박 · 마디 ${Math.floor(b / 4) + 1} · 스페이스 = 재생/정지`; }
+function now() { return actx ? Math.max(0, actx.currentTime - zero - LAT) : from + (performance.now() - wall) / 1000; }
+function loop() { if (!playing) return; const t = now(); if (t >= DUR) { stop(); draw(DUR - .001); return; } draw(t); requestAnimationFrame(loop); }
+function stop() { playing = false; pp.textContent = '▶ 재생'; if (actx) { actx.close(); actx = null; } }
+async function toggle() { if (playing) return stop(); from = +sc.value >= DUR - .05 ? 0 : +sc.value; wall = performance.now(); playing = true; pp.textContent = '■ 정지';
+  if (ABUF) { actx = new AudioContext(); LAT = actx.outputLatency || actx.baseLatency || 0; const src = actx.createBufferSource(); src.buffer = ABUF; src.connect(actx.destination); const at = actx.currentTime + .06; src.start(at, from); zero = at - from; }
+  loop(); }
+pp.onclick = toggle; sc.oninput = () => { stop(); draw(+sc.value); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } });
+
+(async () => {
+  TL = await (await fetch('timeline.json', { cache: 'no-store' })).json();
+  BEAT = TL.beat; EV = TL.events; SC = TL.scenes; DUR = TL.duration;
+  window.DURATION = DUR; window.BEAT = BEAT; window.SCENES = SC.map((s, i) => ({ id: 'B' + (i + 1), name: SCN[i], t: s.b0 * BEAT, beats: s.beats })); window.EVENTS = EV; window.render = render; sc.max = DUR;
+  window.AUDIO = 'audio.wav';
+  const all = '글자에도 박자가 있다 조각 하나 = 음 하나 0123456789 / 한 박 0.5초 이 영상을 숫자로 장면 길이 별 맞춘 사건 수 드롭 제일 바쁜 쉼 지금 한 낱말 층씩 올라간다 도 인쇄 어긋남 딱! 점점 더 크게 지름 호외 이쪽이 위 취급주의 쉼표 악보 늘임표 처음으로 면 세로 마디 ↑ ♩ × · %' + M5.map(m => m.label).join('') + SCN.join('');
+  const fams = [`40px "${KR}"`, `500 40px "${BODY}"`, `900 40px "${BODY}"`, `700 40px "${MONO}"`, `800 40px "${MJ}"`, `40px "${PEN}"`];
+  try { await Promise.race([Promise.all(fams.map(f => document.fonts.load(f, all))), new Promise(r => setTimeout(r, 8000))]); } catch (e) {}
+  if (!RENDER) { try { const ab = await (await fetch('audio.wav')).arrayBuffer(); ABUF = await new AudioContext().decodeAudioData(ab); } catch (e) { console.warn('audio.wav 를 못 읽음', e); } }
+  grain(); draw(+(Q.get('t') || 0)); window.READY = true;
+})();
+</script></body></html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>modulabs-promo — 모두의연구소 «모두 + ○○» 시안 v2</title>
+<!--
+  시안 v2 (앞 판: index_v1.html). 장면표 scenes.json(20장면 · 33초 · 120BPM) 그대로, 시각 방식만 새로.
+  v1 → v2: 글자가 화면을 꽉 채움(가로 폭 맞춤 + 세로 늘이기) · 제목 글꼴을 가장 굵은 것으로 · 바탕에 움직이는 입자
+           · 한 화면에 볼 것 하나(슬롯 → 박에 맞춰 컷 → 내용 화면) · 크롭 · 늘이기 · 배로 늘어나는 무늬 · 색 덮기.
+  약속: window.render(t) · window.DURATION · window.READY · window.BEAT · window.SCENES · window.AUDIO
+  글꼴: Noto Sans KR 900(한글 제목) · Archivo Black(영문 · 숫자 제목) · IBM Plex Mono(작은 이름표). 모두 Google Fonts(OFL).
+  색: 종이 #F9FAFB · 먹 #030712 · 강조 #F7585C(홈페이지 값). 로고 · 사진 없음.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@500;700&family=Noto+Sans+KR:wght@500;900&display=swap" rel="stylesheet">
+<style>
+html,body{height:100%}
+body{margin:0;background:#101012;color:#ddd;font:14px/1.4 sans-serif;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px;box-sizing:border-box}
+canvas{height:calc(100vh - 110px);aspect-ratio:9/16;background:#000;box-shadow:0 0 0 1px #333}
+.bar{display:flex;gap:10px;align-items:center;width:min(560px,94vw)} input{flex:1} button{padding:6px 14px;font:inherit}
+.note{opacity:.65;font-size:12px;max-width:94vw;text-align:center}
+body.render{padding:0;display:block;background:#000} body.render .bar,body.render .note{display:none} body.render canvas{height:auto;width:1080px;box-shadow:none;display:block}
+</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<div class="bar"><button id="pp">▶ 재생</button><input id="sc" type="range" min="0" max="33" step="0.01" value="0"><span id="tt">0.00</span></div>
+<div class="note" id="note">글꼴을 불러오는 중…</div>
+<script>
+const Q = new URLSearchParams(location.search);
+const RENDER = Q.has('render') || navigator.webdriver || window.parent !== window;
+if (RENDER) document.body.classList.add('render');
+
+const c = document.getElementById('c'), x = c.getContext('2d'), W = 1080, H = 1920, BEAT = .5;
+const PAPER = '#F9FAFB', INK = '#030712', CORAL = '#F7585C', GREY = '#9AA0A6';
+const KR = 'Noto Sans KR', EN = 'Archivo Black', MONO = 'IBM Plex Mono';
+
+// ───────── 도구 ─────────
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
+const eo = k => 1 - Math.pow(1 - k, 3), ei = k => k * k * k;
+const hash = n => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const pre = (u, b, d = .14) => ei(seg(u, b - d, b));                 // b 직전에 가속 출발, b 에 도착
+const pop = (u, b, amt = .06) => u >= b ? 1 + amt * Math.exp(-(u - b) * 14) : 1;
+const slam = (u, b, from = 1.3) => lerp(from, 1, eo(seg(u, b, b + .12)));   // 박에 크게 → 제자리
+const on = (u, b) => u >= b;
+const wgt = f => f === KR ? 900 : f === MONO ? 700 : 400;
+
+function txt(s, X, Y, size, o = {}) {
+  const { f = KR, w = wgt(f), col = INK, a = 1, align = 'center', rot = 0, sx = 1, sy = 1, ls = 0, base = 'middle', stroke = 0 } = o;
+  if (a <= 0 || !s) return;
+  x.save(); x.globalAlpha *= a; x.translate(X, Y); x.rotate(rot); x.scale(sx, sy);
+  x.font = `${w} ${size}px "${f}"`; x.textAlign = align; x.textBaseline = 'alphabetic'; x.letterSpacing = ls + 'px';
+  let dy = 0; if (base === 'middle') { const m = x.measureText(s); dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; }
+  if (stroke) { x.lineWidth = stroke; x.lineJoin = 'round'; x.strokeStyle = col; x.strokeText(s, 0, dy); } else { x.fillStyle = col; x.fillText(s, 0, dy); }
+  x.restore();
+}
+function tw(s, size, f = KR, ls = 0) { x.save(); x.font = `${wgt(f)} ${size}px "${f}"`; x.letterSpacing = ls + 'px'; const v = x.measureText(s).width; x.restore(); return v; }
+const fit = (s, maxW, f = KR) => 100 * maxW / tw(s, 100, f);
+const fitMax = (s, maxW, max, f = KR) => Math.min(max, fit(s, maxW, f));
+const bg = col => { x.fillStyle = col; x.fillRect(0, 0, W, H); };
+const box = (X, Y, w, h, col, a = 1) => { if (a <= 0 || w <= 0 || h <= 0) return; x.save(); x.globalAlpha *= a; x.fillStyle = col; x.fillRect(X, Y, w, h); x.restore(); };
+function clipRect(X, Y, w, h, fn) { x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); fn(); x.restore(); }
+
+// 움직이는 입자(필름 결) — 미리 만든 잡음 4장을 시각에 따라 돌려 씀(같은 t 면 같은 그림)
+const GRAIN = [0, 1, 2, 3].map(k => { const g = document.createElement('canvas'); g.width = 360; g.height = 640; const gx = g.getContext('2d'), im = gx.createImageData(360, 640);
+  for (let i = 0; i < im.data.length; i += 4) { const v = hash(i * .37 + k * 9.1) * 255; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } gx.putImageData(im, 0, 0); return g; });
+function grain(t, a = .08) { x.save(); x.globalAlpha = a; x.globalCompositeOperation = 'overlay'; x.imageSmoothingEnabled = false; x.drawImage(GRAIN[Math.floor(t * 12) % 4], 0, 0, W, H); x.restore(); }
+
+function chrome(i, col) {
+  txt('MODULABS', 60, 96, 28, { f: MONO, col, align: 'left', base: 'alphabetic', ls: 6, a: .6 });
+  txt(String(i + 1).padStart(2, '0'), W - 60, 96, 28, { f: MONO, col, align: 'right', base: 'alphabetic', ls: 4, a: .6 });
+}
+
+// ───────── 슬롯: «모두»(위, 화면 폭 가득) + 코랄 띠 안에서 굴러 와 박에 멈추는 이름 ─────────
+const SLOT = ['', '의 연구실', '모임', '팝', '레터', '콘 2026', '의연구소'];
+const TAG = ['', 'LAB', 'MOMOS · STUDY', 'MODUPOP · AI/SW SEMINAR', 'MODULETTER · WEEKLY', 'MODUCON 2026', 'MODULABS'];
+const BAND = { Y: 860, h: 820 };
+function moduBig(col, s = 1, y = 520) { const size = fit('모두', 940); txt('모두', 540, y, size * s, { col, sy: 1.08 }); }
+function slotFrame(u, i, { from, to, land = .5, roll = .3, spin = 0, dark = false }) {
+  const base = dark ? INK : PAPER, fg = dark ? PAPER : INK;
+  bg(base); chrome(i, fg); moduBig(fg, pop(u, land, .03));
+  box(0, BAND.Y, W, BAND.h, CORAL);
+  const n = SLOT.length, k = eo(seg(u, land - roll, land)), pos = lerp(from, to + spin * n, k), moving = u > land - roll && u < land;
+  const CY = BAND.Y + BAND.h / 2, SP = BAND.h;
+  clipRect(0, BAND.Y, W, BAND.h, () => {
+    for (let j = Math.floor(pos) - 1; j <= Math.floor(pos) + 1; j++) {
+      const word = SLOT[((j % n) + n) % n]; if (!word) continue;
+      const d = j - pos, size = fitMax(word, 960, 560), sc = Math.abs(d) < .5 ? pop(u, land, .07) : 1;
+      if (moving) for (let g = 1; g <= 4; g++) txt(word, 540, CY + d * SP - g * 70, size, { col: PAPER, a: .12, sy: 1.25 });
+      txt(word, 540, CY + d * SP, size * sc, { col: PAPER, sy: 1.25 });
+    }
+  });
+  if (u >= land && TAG[to]) { const k2 = eo(seg(u, land, land + .14)), tg = TAG[to];
+    clipRect(60, BAND.Y + BAND.h + 30, (tw(tg, 34, MONO, 4) + 10) * k2, 60, () => txt(tg, 60, BAND.Y + BAND.h + 72, 34, { f: MONO, col: fg, align: 'left', base: 'alphabetic', ls: 4 })); }
+}
+// 체크 표시
+function checkMark(cx, cy, s, k, col) {
+  if (k <= 0) return; x.save(); x.strokeStyle = col; x.lineWidth = s * .2; x.lineCap = 'square'; x.lineJoin = 'miter'; x.beginPath();
+  const p = [[cx - s * .45, cy], [cx - s * .1, cy + s * .35], [cx + s * .5, cy - s * .45]], k1 = clamp(k * 2), k2 = clamp(k * 2 - 1);
+  x.moveTo(...p[0]); x.lineTo(lerp(p[0][0], p[1][0], k1), lerp(p[0][1], p[1][1], k1)); if (k2 > 0) x.lineTo(lerp(p[1][0], p[2][0], k2), lerp(p[1][1], p[2][1], k2)); x.stroke(); x.restore();
+}
+
+// ───────── 장면 ─────────
+const SCN = [
+  // 1 · 0–1.5 · 연구하고 싶은 / 주제가 / 있다면,  — 한 박에 한 줄, 화면 폭 가득, 아래에서 밀려 올라옴
+  { beats: 3, f(u, i) {
+    bg(INK); chrome(i, PAPER);
+    const L = [['연구하고 싶은', 470, 1.25], ['주제가', 900, 1.35], ['있다면,', 1390, 1.35]];
+    L.forEach(([s, y, sy], j) => { const b = j * BEAT, size = fit(s, 960), h = size * sy * .9;
+      if (u < b - .12) return; const k = pre(u, b, .12);
+      clipRect(0, y - h / 2 - 20, W, h + 40, () => txt(s, 540, y + (1 - k) * h, size, { col: j === 2 ? CORAL : PAPER, sy: sy * pop(u, b, .05) })); });
+    box(60, 1700, 960 * pre(u, 1.25, .14), 26, CORAL);
+  } },
+  // 2 · 1.5–2.5 · 누구나 — 코랄 판, 세로로 늘인 글자가 화면을 꽉 → 반 박에 접히며 무늬로 번짐
+  { beats: 2, f(u, i) {
+    bg(CORAL); chrome(i, PAPER);
+    const size = fit('누구나', 1000);
+    for (let r = -3; r <= 3; r++) if (r && on(u, .5)) txt('누구나', 540, 960 + r * size * .62, size, { col: PAPER, stroke: 3, a: .35, sy: .62 });
+    txt('누구나', 540, 960, size * slam(u, 0, 1.6), { col: PAPER, sy: 2.3 * (on(u, .5) ? lerp(1, .62, eo(seg(u, .5, .62))) : 1) * pop(u, .5, .04) });
+  } },
+  // 3 · 2.5–3.5 · 누구나 → 모두 (가로로 접힘) → 코랄 띠가 아래에서 열림
+  { beats: 2, f(u, i) {
+    bg(PAPER); chrome(i, INK);
+    const fold = ei(seg(u, .3, .5));
+    if (u < .5) { const size = fit('누구나', 1000); txt('누구나', 540, lerp(960, 520, fold), size, { col: INK, sy: lerp(1.4, 1.08, fold), sx: lerp(1, .5, fold) }); }
+    else moduBig(INK, pop(u, .5, .05));
+    const kb = pre(u, .75, .2); if (kb > 0) box(0, BAND.Y + BAND.h * (1 - kb), W, BAND.h * kb, CORAL);
+    if (u >= .75 && Math.floor((u - .75) / .125) % 2 === 0) box(510, BAND.Y + 200, 60, 420, PAPER);
+  } },
+  // 4 · 3.5–5.5 · 모두의 연구실 → (컷) 공간 무료 지원 · GPU 무료 지원 · 논문 지원 제도
+  { beats: 4, f(u, i) {
+    if (u < 1) return slotFrame(u, i, { from: 0, to: 1 });
+    bg(INK); chrome(i, PAPER);
+    txt('LAB', 540, 330, fit('LAB', 700, EN), { f: EN, col: CORAL, a: .14, sy: 1.6 });
+    [['공간', '무료 지원'], ['GPU', '무료 지원'], ['논문', '지원 제도']].forEach(([a, b2], j) => {
+      const b = 1 + j * .25, y = 760 + j * 380; if (!on(u, b - .1)) return;
+      const k = pre(u, b, .1), f = j === 1 ? EN : KR, sA = fit(a, 420, f);
+      txt(a, 90, y, Math.min(sA, 260) * slam(u, b, 1.2), { f, col: PAPER, align: 'left', sy: 1.2 });
+      txt(b2, 990, y + 20, 92, { col: PAPER, align: 'right', a: k });
+      box(90, y + 150, 900 * k, 10, j === 2 && on(u, 1.5) ? CORAL : '#1F2937');
+      checkMark(930, y - 90, 90, k, CORAL);
+    });
+  } },
+  // 5 · 5.5–7 · 하고 싶은 연구를 / 자유롭게 / 하는, / 안전한 실험실 — 흩어진 글자가 모이고, 두꺼운 테두리가 닫힘
+  { beats: 3, f(u, i) {
+    bg(PAPER); chrome(i, INK);
+    txt('하고 싶은 연구를', 540, 330, fit('하고 싶은 연구를', 960) * slam(u, 0, 1.15), { col: INK, sy: 1.2 });
+    const word = '자유롭게', size = fit(word, 1000), wAll = tw(word, size); let X = 540 - wAll / 2;
+    [...word].forEach((ch, j) => { const cw = tw(ch, size), k = pre(u, .5, .32), ang = hash(j + 2) * Math.PI * 2;
+      if (k > 0) txt(ch, X + cw / 2 + Math.cos(ang) * 900 * (1 - k), 700 + Math.sin(ang) * 900 * (1 - k), size * pop(u, .5, .05), { col: CORAL, sy: 1.5, rot: (1 - k) * (hash(j + 7) - .5) * 3 });
+      X += cw; });
+    if (on(u, .75)) txt('하는,', 540, 1010, 120, { col: INK });
+    const k = pre(u, 1, .3), bx = 50, by = 1150, bw = 980, bh = 560; let rem = 2 * (bw + bh) * k;
+    const P = [[bx, by], [bx + bw, by], [bx + bw, by + bh], [bx, by + bh], [bx, by]];
+    x.save(); x.strokeStyle = INK; x.lineWidth = 40; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(...P[0]);
+    for (let j = 1; j < P.length && rem > 0; j++) { const [px, py] = P[j - 1], [ax, ay] = P[j], len = Math.hypot(ax - px, ay - py), kk = Math.min(1, rem / len); x.lineTo(lerp(px, ax, kk), lerp(py, ay, kk)); rem -= len; }
+    if (k >= 1) x.closePath(); x.stroke(); x.restore();
+    if (on(u, 1)) { txt('안전한', 540, 1300, fit('안전한', 820) * .55 * pop(u, 1, .06), { col: INK }); txt('실험실', 540, 1520, fit('실험실', 820) * .78 * slam(u, 1, 1.2), { col: INK, sy: 1.1 }); }
+  } },
+  // 6 · 7–8.5 · 모두모임 → (컷) 스터디 · 북클럽 · 챌린지! 큰 딱지가 겹쳐 붙음
+  { beats: 3, f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 1, to: 2 });
+    bg(PAPER); chrome(i, INK);
+    [['스터디', INK, -.08, 560], ['북클럽', INK, .06, 980], ['챌린지!', CORAL, -.04, 1420]].forEach(([s, col, r, y], j) => {
+      const b = .75 + j * .25; if (!on(u, b)) return; const sc = slam(u, b, 1.6);
+      x.save(); x.translate(540 + (j - 1) * 30, y); x.rotate(r); x.scale(sc, sc);
+      box(-480, -190, 960, 380, col); txt(s, 0, 0, fit(s, 820), { col: PAPER, sy: 1.15 }); x.restore(); });
+  } },
+  // 7 · 8.5–10 · 실제 모임 이름이 크게 흐르다 → 코랄 판이 덮으며 «어떤 주제든 환영!»
+  { beats: 3, f(u, i) {
+    bg(INK); chrome(i, PAPER);
+    const names = ['CUDA Learning Group', 'Agent Memory Club', 'Vibe & Build', 'RSI 에이전트 스터디', '인실리코 실습모임', 'ADP 코드 아카이브'];
+    const v = 2600 * eo(seg(u, 0, .75)), RH = 230;
+    for (let j = 0; j < 18; j++) { const nm = names[j % 6], f = /[가-힣]/.test(nm) ? KR : EN, y = 2000 + j * RH - v; if (y < -200 || y > 2100) continue;
+      txt(nm, 540, y, fitMax(nm, 980, 200, f), { f, col: j % 6 === 2 ? CORAL : PAPER, sy: 1.1, a: u > .75 ? .25 : 1 }); }
+    const k = pre(u, .75, .12); box(0, H / 2 - 520 * k, W, 1040 * k, CORAL);
+    if (on(u, .75)) txt('어떤 주제든', 540, 760, fit('어떤 주제든', 960) * slam(u, .75, 1.15), { col: PAPER, sy: 1.2 });
+    if (on(u, 1)) txt('환영!', 540, 1180, fit('환영!', 860) * slam(u, 1, 1.35), { col: INK, sy: 1.2 });
+  } },
+  // 8 · 10–11.5 · 모두팝 → (컷) 지식이 1 → 2 → 4 … 로 늘어나 화면을 채움(공유) → 노하우
+  { beats: 3, f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 2, to: 3 });
+    bg(PAPER); chrome(i, INK);
+    const lvl = u < 1 ? 0 : u < 1.25 ? 1 : 2, word = lvl < 2 ? '지식' : '노하우';
+    const cols = [1, 2, 3][lvl], rows = [1, 4, 7][lvl], cw = W / cols, rh = (H - 200) / rows, b = [.75, 1, 1.25][lvl];
+    const s0 = fit(word, cw * .9), size = s0 * Math.min(1, (rh * .8) / (s0 * 1.1));
+    for (let r = 0; r < rows; r++) for (let cc = 0; cc < cols; cc++) {
+      const center = r === Math.floor(rows / 2) && cc === Math.floor(cols / 2);
+      txt(word, cw * (cc + .5), 150 + rh * (r + .5), size * (center ? slam(u, b, 1.2) : 1), { col: center && lvl === 2 ? CORAL : INK, stroke: center ? 0 : 3, a: center ? 1 : .55, sy: 1.1 });
+    }
+    if (on(u, 1.25)) { box(0, 1700, W, 140, INK); txt('지식과 노하우를 공유하는 세미나', 540, 1770, 56, { col: PAPER }); }
+  } },
+  // 9 · 11.5–13 · 모두레터 → (컷) 거대한 요일 한 칸이 16분마다 넘어가다 «월» 에서 멈춤
+  { beats: 3, f(u, i) {
+    if (u < .5) return slotFrame(u, i, { from: 3, to: 4 });
+    const days = '월화수목금토일', idx = u >= 1.25 ? 0 : (Math.floor((u - .5) / .125) + 1) % 7, hit = u >= 1.25;
+    bg(hit ? CORAL : INK); chrome(i, PAPER);
+    const d = days[idx], size = fit('월', 760), flip = hit ? 1 : seg((u - .5) % .125, 0, .06);
+    txt(d, 540, 860, size * (hit ? slam(u, 1.25, 1.25) : 1), { col: PAPER, sy: 1.15 * (hit ? 1 : lerp(.2, 1, eo(flip))) });
+    [...days].forEach((dd, j) => txt(dd, 120 + j * 140, 1500, 64, { col: PAPER, a: j === idx ? 1 : .3 }));
+    if (hit) txt('매주 월요일', 540, 1700, fit('매주 월요일', 700), { col: INK });
+  } },
+  // 10 · 13–14.5 · 모두콘 2026 → (컷) 화면 가득한 기울어진 티켓
+  { beats: 3, f(u, i) {
+    if (u < .75) return slotFrame(u, i, { from: 4, to: 5 });
+    bg(PAPER); chrome(i, INK);
+    const k = pre(u, 1, .22); x.save(); x.translate(540, lerp(2600, 960, k)); x.rotate(-.07);
+    box(-500, -720, 1000, 1440, INK);
+    txt('Deeper', 0, -430, fit('Deeper', 860, EN), { f: EN, col: CORAL, sy: 1.25 });
+    txt('in AI', 0, -150, fit('in AI', 700, EN), { f: EN, col: CORAL, sy: 1.25 });
+    x.save(); x.setLineDash([22, 18]); x.strokeStyle = 'rgba(249,250,251,.5)'; x.lineWidth = 5; x.beginPath(); x.moveTo(-460, 60); x.lineTo(460, 60); x.stroke(); x.restore();
+    for (const sx of [-500, 500]) { x.fillStyle = PAPER; x.beginPath(); x.arc(sx, 60, 40, 0, Math.PI * 2); x.fill(); }
+    if (on(u, 1.25)) { txt('12.12 (토)', 0, 290, 150, { col: PAPER }); txt('10:00–18:00', 0, 440, 80, { f: EN, col: PAPER }); txt('이화여대 ECC · 선착순무료', 0, 580, 60, { col: PAPER, w: 500 }); }
+    x.restore();
+  } },
+  // 11 · 14.5–16.5 · 경쟁 → 이 아닌 → 상생의 힘 — 반쪽 크기 두 글자가 부딪히고, 판이 뒤집힘
+  { beats: 4, f(u, i) {
+    if (u < 1.5) {
+      bg(INK); chrome(i, PAPER);
+      const k = pre(u, .5, .32), sh = on(u, .5) ? Math.sin(u * 90) * 22 * Math.exp(-(u - .5) * 10) : 0, size = 560;
+      txt('경', lerp(-400, 290, k) + sh, 900, size, { col: PAPER, sy: 1.5, rot: (1 - k) * -.4 });
+      txt('쟁', lerp(1480, 790, k) - sh, 900, size, { col: PAPER, sy: 1.5, rot: (1 - k) * .4 });
+      const ks = pre(u, 1, .16); x.save(); x.translate(540, 900); x.rotate(-.12); box(-560, -36, 1120 * ks, 72, CORAL); x.restore();
+      if (on(u, 1)) { box(0, 1500, W, 220, PAPER); txt('이 아닌', 540, 1610, 130 * slam(u, 1, 1.2), { col: INK }); }
+      return;
+    }
+    bg(PAPER); chrome(i, INK);
+    ['상', '생'].forEach((ch, j) => txt(ch, 290 + j * 500, 760, 520 * slam(u, 1.5, 1.35), { col: INK, sy: 1.35 }));
+    if (on(u, 1.75)) { box(0, 1180, W, 560 * eo(seg(u, 1.6, 1.75)), CORAL); txt('의 힘', 540, 1460, fit('의 힘', 900) * .8 * slam(u, 1.75, 1.3), { col: PAPER, sy: 1.2 }); }
+  } },
+  // 12 · 16.5–18 · 거꾸로 → 바로 섬 · 학습 · 국내 최초 2017 풀잎스쿨
+  { beats: 3, f(u, i) {
+    const flipped = u < .5; bg(flipped ? INK : PAPER); chrome(i, flipped ? PAPER : INK);
+    const r = Math.PI * (1 - pre(u, .5, .32)), size = fit('거꾸로', 980);
+    txt('거꾸로', 540, 560, size * pop(u, .5, .05), { col: CORAL, rot: r, sy: 1.35 });
+    if (on(u, .75)) txt('학습', 540, 1080, fit('학습', 900) * .9 * slam(u, .75, 1.3), { col: INK, sy: 1.2 });
+    if (on(u, 1)) { box(0, 1440, W, 300, INK); txt('국내 최초 · 2017', 540, 1530, 84 * pop(u, 1, .06), { col: PAPER }); }
+    if (on(u, 1.25)) txt('풀잎스쿨 Flipped School', 540, 1650, 52, { f: MONO, col: CORAL, ls: 2 });
+  } },
+  // 13 · 18–19.5 · 논문 줄글이 화면을 덮었다가 코랄 덩어리 하나로 접힘 → 내가 만든 결과물
+  { beats: 3, f(u, i) {
+    bg(PAPER); chrome(i, INK);
+    const kc = pre(u, 1, .28);
+    for (let j = 0; j < 40; j++) { const b = j * .012; if (!on(u, b)) continue;
+      const w0 = 960 - hash(j + 3) * 320, y0 = 150 + j * 42;
+      box(lerp(60, 0, kc), lerp(y0, 860 + (j / 40) * 1060, kc), lerp(w0, W, kc), lerp(18, 30, kc), kc > .5 ? CORAL : '#D1D5DB'); }
+    if (u >= .5 && u < 1) { box(0, 760, W, 400, INK); txt('논문 속', 540, 870, 120, { col: PAPER }); txt('AI 기술이,', 540, 1030, fit('AI 기술이,', 900) * .75 * slam(u, .5, 1.15), { col: PAPER }); }
+    if (on(u, 1)) { box(0, 0, W, 860, PAPER); chrome(i, INK); txt('논문 속 AI 기술이,', 540, 520, fit('논문 속 AI 기술이,', 960), { col: INK, sy: 1.1 });
+      txt('내가 만든', 540, 1180, fit('내가 만든', 900) * pop(u, 1, .06), { col: PAPER, sy: 1.15 }); }
+    if (on(u, 1.25)) txt('결과물이 됩니다.', 540, 1560, fit('결과물이 됩니다.', 940) * pop(u, 1.25, .06), { col: INK, sy: 1.15 });
+  } },
+  // 14 · 19.5–21.5 · 학회 이름이 16분마다 화면 폭 가득 바뀜 → 목록으로 내려앉음
+  { beats: 4, f(u, i) {
+    bg(INK); chrome(i, PAPER);
+    const confs = ['NeurIPS', 'ICML', 'ICLR', 'CVPR', 'ICCV', 'MICCAI', 'ACL', 'Interspeech'];
+    if (u < 1) { const j = Math.min(7, Math.floor(u / .125)), s = confs[j], b = j * .125;
+      for (let g = 1; g <= j; g++) txt(confs[j - g], 540, 960 - g * 150, fit(confs[j - g], 960, EN), { f: EN, col: PAPER, stroke: 2, a: .25 / g, sy: 1.4 });
+      txt(s, 540, 960, fit(s, 980, EN) * slam(u, b, 1.2), { f: EN, col: j % 2 ? PAPER : CORAL, sy: 1.5 }); return; }
+    confs.forEach((s, j) => { const X = j % 2 ? 790 : 290, Y = 330 + Math.floor(j / 2) * 230; txt(s, X, Y, fitMax(s, 460, 150, EN), { f: EN, col: PAPER, sy: 1.3 }); });
+    box(0, 1250, W, 420 * eo(seg(u, 1, 1.12)), CORAL);
+    if (on(u, 1)) txt('아이펠 수료생의 연구 결과물', 540, 1360, fit('아이펠 수료생의 연구 결과물', 940) * pop(u, 1, .05), { col: PAPER });
+    if (on(u, 1.25)) txt('모두의연구소 LAB 논문', 540, 1540, fit('모두의연구소 LAB 논문', 760) * pop(u, 1.25, .05), { col: INK });
+    if (on(u, 1.5)) txt('워크숍 포함', 540, 1760, 40, { col: GREY, w: 500 });
+  } },
+  // 15 · 21.5–23 · 질문 셋 → 화면을 가르는 거대한 «?» → 기술로 세상을 돕는 연구모임
+  { beats: 3, f(u, i) {
+    if (u < .75) {
+      bg(PAPER); chrome(i, INK);
+      const Qs = [['게임으로 재난 상황 대처법을', '배울 수 있을까?'], ['LLM이 느린학습자의 정보 격차를', '해소할 수 있을까?'], ['AI 음성 기술이 청각 재활 훈련을', '도울 수 있을까?']];
+      const curQ = Math.floor(u / .25);
+      Qs.forEach(([a, b2], j) => { const b = j * .25; if (!on(u, b)) return; const y = 520 + j * 400, now = j === curQ;
+        txt(a, 540, y, fit(a, 960) * slam(u, b, 1.1), { col: now ? INK : GREY }); txt(b2, 540, y + 150, fit(b2, 620), { col: now ? CORAL : GREY }); });
+      return;
+    }
+    bg(CORAL); chrome(i, PAPER);
+    txt('?', 540, 980, 1700 * slam(u, .75, 1.4), { f: EN, col: '#FF7A7D' });
+    if (on(u, 1)) { txt('기술로', 540, 560, fit('기술로', 700), { col: INK, sy: 1.15 }); txt('세상을 돕는', 540, 1000, fit('세상을 돕는', 960), { col: PAPER, sy: 1.15 }); }
+    if (on(u, 1.25)) { txt('연구모임', 540, 1420, fit('연구모임', 900) * slam(u, 1.25, 1.25), { col: INK, sy: 1.15 }); txt('TECH FOR IMPACT LAB', 540, 1760, 40, { f: MONO, col: PAPER, ls: 6 }); }
+  } },
+  // 16 · 23–24.5 · '툴' → 세로획이 빠져 '틀' (화면 높이만큼 큰 한 글자)
+  { beats: 3, f(u, i) {
+    const swap = on(u, .5); bg(swap ? INK : PAPER); chrome(i, swap ? PAPER : INK);
+    txt("'툴'이 아닌", 540, 260, 90, { col: swap ? GREY : INK });
+    const shake = (u > .3 && u < .5) ? Math.sin(u * 140) * 14 : 0;
+    txt(swap ? '틀' : '툴', 540 + shake, 960, 900 * (swap ? pop(u, .5, .08) : slam(u, 0, 1.2)), { col: swap ? CORAL : INK, sy: 1.15 });
+    if (swap) { const v = u - .5; x.save(); x.translate(540 + 80 * v, 1020 + 1600 * v * v + 200 * v); x.rotate(v * 6); box(-50, -110, 100, 220, PAPER); x.restore(); }
+    if (on(u, 1)) { box(0, 1560, W, 230, PAPER); txt("'틀'을 바꿔야 할 때", 540, 1660, fit("'틀'을 바꿔야 할 때", 900) * slam(u, 1, 1.15), { col: INK }); }
+    if (on(u, 1.25)) txt('AI 기업교육', 540, 1850, 40, { col: GREY, w: 500 });
+  } },
+  // 17 · 24.5–27.5 · 드롭: 숫자가 화면 폭 가득, 자리마다 굴러서 멈춤
+  { beats: 6, f(u, i) {
+    const N = [['10,212', '커뮤니티 연구원', 0], ['949', '스터디 활동 수', 1], ['100', '탑티어 논문', 1.5], ['1,258', 'AI / SW 졸업생', 2]];
+    let cur = 0; N.forEach((n, j) => { if (u >= n[2] - .2) cur = j; });
+    const [num, lab, L] = N[cur], rolling = u < L, flash = cur % 2 === 1;
+    bg(flash ? CORAL : INK); chrome(i, PAPER);
+    const size = fit(num, 980, EN) * (cur === 0 ? slam(u, 0, 1.3) : pop(u, L, .06)), wAll = tw(num, size, EN); let X = 540 - wAll / 2;
+    clipRect(0, 420, W, 900, () => [...num].forEach((ch, j) => { const cw = tw(ch, size, EN);
+      if (rolling && /\d/.test(ch)) { const sp = u * 30 + j * .37; for (let g = -1; g <= 1; g++) txt(String(Math.floor(hash(j * 7 + Math.floor(sp) + g) * 10)), X + cw / 2, 860 + (g - (sp % 1)) * size * 1.1, size, { f: EN, col: PAPER, sy: 1.5, a: g ? .5 : 1 }); }
+      else txt(ch, X + cw / 2, 860, size, { f: EN, col: flash ? INK : CORAL, sy: 1.5 });
+      X += cw; }));
+    if (!rolling) { box(0, 1360, W, 170, flash ? INK : PAPER); txt(lab, 540, 1445, 96 * pop(u, L, .06), { col: flash ? PAPER : INK }); }
+    txt('2026.12 홈페이지 기준', 540, 1820, 34, { col: flash ? INK : GREY, w: 500 });
+  } },
+  // 18 · 27.5–29.5 · 슬롯이 지난 이름 전부를 스치고 «의연구소» 착지 → 코랄 판 가득 «모두의 / 연구소»
+  { beats: 4, f(u, i) {
+    if (u < 1.5) return slotFrame(u, i, { from: 5, to: 6, land: 1, roll: 1, spin: 2 });
+    bg(CORAL); chrome(i, PAPER);
+    txt('모두의', 540, 640, fit('모두의', 900), { col: INK, sy: 1.2 });
+    txt('연구소', 540, 1240, fit('연구소', 900) * slam(u, 1.5, 1.15), { col: PAPER, sy: 1.2 });
+  } },
+  // 19 · 29.5–31 · SHARE VALUE, / GROW(세로로 자람) / TOGETHER(양쪽에서 모임)
+  { beats: 3, f(u, i) {
+    bg(INK); chrome(i, PAPER);
+    txt('OUR MISSION', 540, 230, 36, { f: MONO, col: CORAL, ls: 10 });
+    txt('SHARE VALUE,', 540, 470, fit('SHARE VALUE,', 980, EN) * slam(u, 0, 1.15), { f: EN, col: PAPER, sy: 1.4 });
+    const g = pre(u, .5, .22); if (g > 0) { const s = fit('GROW', 980, EN); x.save(); x.translate(540, 1240); x.scale(1, g * 2.2 * pop(u, .5, .06)); txt('GROW', 0, 0, s, { f: EN, col: CORAL, base: 'alphabetic' }); x.restore(); }
+    const t = pre(u, 1, .22), s = fit('TOGETHER', 980, EN), half = tw('TOGE', s, EN), X0 = 540 - tw('TOGETHER', s, EN) / 2;
+    if (t > 0) { txt('TOGE', X0 - 700 * (1 - t), 1520, s, { f: EN, col: PAPER, align: 'left', sy: 1.4 }); txt('THER', X0 + half + 700 * (1 - t), 1520, s, { f: EN, col: PAPER, align: 'left', sy: 1.4 }); }
+  } },
+  // 20 · 31–33 · 끝 — 조용히
+  { beats: 4, f(u, i) {
+    bg(INK); chrome(i, GREY);
+    const k = pre(u, .5, .3), s = fit('모두의연구소', 900);
+    clipRect(0, 640, W, 360, () => txt('모두의연구소', 540, 820 + 360 * (1 - k), s, { col: PAPER, sy: 1.1 }));
+    txt('함께 지식을 공유하고 성장하는', 540, 1080, 50, { col: GREY, w: 500, a: seg(u, .5, .7) });
+    txt('연구 문화를 전파합니다', 540, 1150, 50, { col: GREY, w: 500, a: seg(u, .5, .7) });
+    const bw = 700 * pre(u, 1, .2); box(540 - bw / 2, 1280, bw, 120, CORAL);
+    clipRect(540 - bw / 2, 1280, bw, 120, () => txt('modulabs.co.kr', 540, 1340, 64, { f: MONO, col: PAPER }));
+  } },
+];
+
+let acc = 0; SCN.forEach(s => { s.t0 = acc * BEAT; acc += s.beats; });
+const DUR = acc * BEAT;
+const curScene = t => { let i = 0; SCN.forEach((s, j) => { if (t >= s.t0 - 1e-6) i = j; }); return i; };
+function render(t) { t = clamp(t, 0, DUR - 1e-4); const i = curScene(t); x.save(); SCN[i].f(t - SCN[i].t0, i); x.restore(); grain(t); }
+window.DURATION = DUR; window.BEAT = BEAT; window.SCENES = SCN.map((s, i) => ({ no: i + 1, t: s.t0, beats: s.beats })); window.render = render;
+window.AUDIO = 'audio.wav'; window.READY = false;
+
+// ───────── 재생기 — 스피커 지연만큼 그림을 늦춘다 ─────────
+const sc = document.getElementById('sc'), pp = document.getElementById('pp'), tt = document.getElementById('tt'), note = document.getElementById('note');
+let playing = false, actx = null, zero = 0, LAT = 0, ABUF = null, wall = 0, from = 0;
+function draw(t) { render(t); sc.value = t; tt.textContent = t.toFixed(2); const i = curScene(t); note.textContent = `시안 v2 · 장면 ${i + 1}/${SCN.length} · ${(t / BEAT).toFixed(2)}박 · 스페이스 = 재생/정지`; }
+function now() { return actx ? Math.max(0, actx.currentTime - zero - LAT) : from + (performance.now() - wall) / 1000; }
+function loop() { if (!playing) return; const t = now(); if (t >= DUR) { stop(); draw(DUR - .001); return; } draw(t); requestAnimationFrame(loop); }
+function stop() { playing = false; pp.textContent = '▶ 재생'; if (actx) { actx.close(); actx = null; } }
+async function toggle() { if (playing) return stop(); from = +sc.value >= DUR - .05 ? 0 : +sc.value; playing = true; pp.textContent = '■ 정지';
+  if (!ABUF) { try { const ab = await (await fetch(window.AUDIO)).arrayBuffer(); ABUF = await new AudioContext().decodeAudioData(ab); } catch (e) { console.warn('소리 없음', e); } }
+  if (ABUF) { actx = new AudioContext(); LAT = actx.outputLatency || actx.baseLatency || 0; const src = actx.createBufferSource(); src.buffer = ABUF; src.connect(actx.destination); const at = actx.currentTime + .06; src.start(at, from); zero = at - from; }
+  wall = performance.now(); loop(); }
+pp.onclick = toggle; sc.max = DUR; sc.oninput = () => { stop(); draw(+sc.value); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); toggle(); } });
+
+(async () => {
+  const all = document.documentElement.innerHTML.match(/[가-힣]/g).join('') + 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789,.!?\'"“”()·–…&/:';
+  try { await Promise.race([Promise.all([`900 40px "${KR}"`, `500 40px "${KR}"`, `400 40px "${EN}"`, `700 40px "${MONO}"`].map(f => document.fonts.load(f, all))), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+  draw(+(Q.get('t') || 0)); window.READY = true;
+})();
+</script></body></html>

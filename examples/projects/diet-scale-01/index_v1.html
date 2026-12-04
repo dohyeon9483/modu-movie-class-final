@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>diet-scale-01 · 시안 v1 (초안)</title>
+<!--
+  render(t) 방식 시안 v1 — 1920×1080 · 약 3분 11초. 약속: window.render(t) · window.DURATION · window.READY · window.AUDIO
+  - 장면 · 자막 시각: data.js (make_data.py ← timeline.json(낭독 실측) + scenes.json)
+  - 밑그림: images/img_01~16 · food (Nano Banana 2.1, 참고 charsheet_03) · 낭독: narration.wav (Kore, 1.25배속)
+  - V1 · V2 · V3(영상 자리)는 아직 정지 그림 + 느린 카메라 · 두 장 번갈아 보이기로 대신함
+  - 글자 · 숫자 · 그래프 · 빛 · 확대창은 전부 코드. 색 약속: 코랄=지방 · 민트=근육 · 하늘=수분 · 노랑=주의
+  - 배경음 · 효과음은 아직 없음(낭독만)
+-->
+<style>
+  @font-face { font-family: "NK"; src: local("Noto Sans KR"), local("NotoSansKR-VF"); font-weight: 100 900; }
+  html, body { margin:0; background:#000; overflow:hidden; }
+  #c { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="data.js"></script>
+<script>
+(() => {
+const W = 1920, H = 1080, D = window.DATA;
+window.WIDTH = W; window.HEIGHT = H; window.DURATION = D.total;
+window.AUDIO = "narration.wav";
+window.SCENES = D.scenes.map(s => ({ no: s.no, start: s.start, end: s.end }));
+window.READY = false;
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+function fit() { const s = Math.min(innerWidth / W, innerHeight / H);
+  cv.style.transform = `scale(${s})`; cv.style.left = (innerWidth - W * s) / 2 + "px"; cv.style.top = (innerHeight - H * s) / 2 + "px"; }
+addEventListener("resize", fit); fit();
+
+// ---------- 곡선 ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const io = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const mix = (a, b, p) => a + (b - a) * p;
+
+// ---------- 색 · 글꼴 ----------
+const C = { navy: "#0d1424", navy2: "#16233d", coral: "#ff6b5b", mint: "#2ee6a8", sky: "#4fb3ff", yel: "#ffce40", white: "#f2f5fa", dim: "#9aa6bd", ink: "#0b0f18" };
+const F = (px, w = 800) => `${w} ${px}px NK, "Malgun Gothic", sans-serif`;
+
+// ---------- 그림 불러오기 ----------
+const IM = {};
+const names = new Set(D.scenes.map(s => s.img).filter(Boolean).concat(["img_09", "img_10", "img_13", "food", "img_12", "img_15", "img_07"]));
+const loads = [...names].map(n => new Promise(res => { const im = new Image(); im.onload = () => { IM[n] = im; res(); }; im.onerror = () => res(); im.src = `images/${n}.png`; }));
+
+// ---------- 그리기 부품 ----------
+function bg() { const gr = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 1100); gr.addColorStop(0, C.navy2); gr.addColorStop(1, C.navy); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.strokeStyle = "rgba(79,179,255,.05)"; g.lineWidth = 1; for (let x = 0; x < W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y < H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } }
+// 그림을 화면에 꽉(cover). z: 확대, fx · fy: 확대 중심(0~1)
+function photo(n, z = 1, fx = .5, fy = .5, a = 1, x = 0, y = 0, w = W, h = H) { const im = IM[n]; if (!im) { g.fillStyle = "#222"; g.fillRect(x, y, w, h); return; }
+  const s = Math.max(w / im.width, h / im.height) * z, dw = im.width * s, dh = im.height * s;
+  g.save(); g.globalAlpha *= a; g.beginPath(); g.rect(x, y, w, h); g.clip(); g.drawImage(im, x + (w - dw) * fx, y + (h - dh) * fy, dw, dh); g.restore(); }
+function vignette(k = .55) { const gr = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1150); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, `rgba(0,0,0,${k})`); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function text(s, x, y, px, col = C.white, w = 800, align = "left", a = 1) { g.save(); g.globalAlpha *= a; g.font = F(px, w); g.fillStyle = col; g.textAlign = align; g.textBaseline = "middle"; g.fillText(s, x, y); g.restore(); }
+function glowStroke(col, blur = 24) { g.shadowColor = col; g.shadowBlur = blur; }
+function chip(s, x, y, col = C.mint, p = 1, px = 30) { if (p <= 0) return; g.save(); g.globalAlpha *= clamp(p * 1.5); g.font = F(px, 800);
+  const w = g.measureText(s).width + px * 1.2, h = px * 1.7; g.translate(x, y + (1 - ease(p)) * 20);
+  rr(0, 0, w, h, 12); g.fillStyle = "rgba(10,18,34,.82)"; g.fill(); glowStroke(col, 14); g.strokeStyle = col; g.lineWidth = 3; g.stroke(); g.shadowBlur = 0;
+  g.fillStyle = col; g.textBaseline = "middle"; g.fillText(s, px * .6, h / 2 + 1); g.restore(); return w; }
+function card(x, y, w, h, col, p = 1) { if (p <= 0) return; g.save(); g.globalAlpha *= clamp(p * 1.4); const s = mix(.92, 1, back(p));
+  g.translate(x + w / 2, y + h / 2); g.scale(s, s); rr(-w / 2, -h / 2, w, h, 22); g.fillStyle = "rgba(14,24,44,.9)"; g.fill();
+  glowStroke(col, 22); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); g.restore(); }
+function ring(x, y, r, col, p, lw = 10) { g.save(); glowStroke(col, 18); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(p)); g.stroke(); g.restore(); }
+function dot(x, y, r, col, p) { if (p <= 0) return; g.save(); const k = 1 + .08 * Math.sin(p * 20); g.globalAlpha *= clamp(p * 2); glowStroke(col, 30); g.strokeStyle = col; g.lineWidth = 6; g.beginPath(); g.arc(x, y, r * ease(p) * k, 0, 7); g.stroke(); g.restore(); }
+function blob(x, y, rx, ry, col, a) { g.save(); const gr = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry)); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.globalAlpha *= a; g.translate(x, y); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = gr; g.beginPath(); g.arc(x, y, rx, 0, 7); g.fill(); g.restore(); }
+function line(x1, y1, x2, y2, col, p = 1, lw = 4) { if (p <= 0) return; g.save(); glowStroke(col, 12); g.strokeStyle = col; g.lineWidth = lw; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(mix(x1, x2, ease(p)), mix(y1, y2, ease(p))); g.stroke(); g.restore(); }
+function cross(x, y, r, p) { if (p <= 0) return; g.save(); glowStroke(C.coral, 20); g.strokeStyle = C.coral; g.lineWidth = 10; g.lineCap = "round"; const e = ease(p) * r;
+  g.beginPath(); g.moveTo(x - e, y - e); g.lineTo(x + e, y + e); g.moveTo(x + e, y - e); g.lineTo(x - e, y + e); g.stroke(); g.restore(); }
+// 확대창: 그림 n 의 (sx, sy) 근처를 원 안에 크게
+function lens(n, sx, sy, x, y, r, z, p, col = C.mint) { if (p <= 0) return; const im = IM[n]; if (!im) return; const s = Math.max(W / im.width, H / im.height);
+  g.save(); g.globalAlpha *= clamp(p * 1.5); const rr2 = r * back(p); g.beginPath(); g.arc(x, y, rr2, 0, 7); g.clip();
+  const k = s * z; g.drawImage(im, x - sx * im.width * k, y - sy * im.height * k, im.width * k, im.height * k); g.restore();
+  g.save(); g.globalAlpha *= clamp(p * 1.5); glowStroke(col, 26); g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); g.arc(x, y, rr2, 0, 7); g.stroke(); g.restore(); }
+// 큰 글자 + 뒤 얇은 테두리 글자(타이포 취향)
+function big(s, x, y, px, col, p, echo = true) { if (p <= 0) return; g.save(); g.font = F(px, 900); g.textAlign = "center"; g.textBaseline = "middle";
+  if (echo) { g.strokeStyle = "rgba(242,245,250,.18)"; g.lineWidth = 2; for (const dy of [-1, 1]) g.strokeText(s, x, y + dy * px * 1.05 * ease(p)); }
+  g.globalAlpha *= clamp(p * 1.6); g.translate(x, y); const s2 = mix(1.25, 1, back(p)); g.scale(s2, s2); glowStroke(col === C.white ? "rgba(0,0,0,.5)" : col, 30); g.fillStyle = col; g.fillText(s, 0, 0); g.restore(); }
+function cite(x, y, w, a, b, p) { card(x, y, w, 150, C.sky, p); if (p <= 0) return; const q = clamp(p * 1.4);
+  g.save(); g.globalAlpha *= q; g.strokeStyle = C.sky; g.lineWidth = 3; rr(x + 34, y + 38, 44, 56, 6); g.stroke(); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x + 44, y + 56 + i * 12); g.lineTo(x + 68, y + 56 + i * 12); g.stroke(); } g.restore();
+  text(a, x + 104, y + 54, 34, C.white, 800, "left", q); text(b, x + 104, y + 104, 28, C.dim, 600, "left", q); }
+function tagExample(p = 1) { chip("예시", W - 170, 40, C.yel, p, 28); }
+
+// ---------- 장면별 ----------
+// u: 장면 안 시각(초), s: 장면, T: 전체 시각
+const K = {
+  scale(u, s) { photo("img_01", 1 + .06 * u / 5, .5, .55); vignette(); const v = mix(58.2, 57.1, io(lin(u, .8, 3)));
+    chip("체중", 1260, 360, C.sky, lin(u, .5, 1)); text(v.toFixed(1) + " kg", 1260, 470, 92, C.white, 900, "left", lin(u, .5, 1)); tagExample(lin(u, .5, 1)); },
+  mirror(u) { const sp = ease(lin(u, .2, .9)); photo("img_02", 1.05, .3, .5, 1, 0, 0, W / 2, H); photo("img_02", 1.05, .3, .5, 1, W / 2, 0, W / 2, H); vignette(.4);
+    g.save(); g.strokeStyle = C.white; g.lineWidth = 6; glowStroke(C.white, 20); g.beginPath(); g.moveTo(W / 2, mix(H / 2, 0, sp)); g.lineTo(W / 2, mix(H / 2, H, sp)); g.stroke(); g.restore();
+    chip("지난달", 60, 60, C.dim, lin(u, .6, 1.1)); chip("오늘", W / 2 + 60, 60, C.mint, lin(u, .8, 1.3));
+    text("58.2 kg", 80, 950, 64, C.white, 900, "left", lin(u, 1, 1.5)); text("57.1 kg", W / 2 + 80, 950, 64, C.white, 900, "left", lin(u, 1.2, 1.7));
+    big("몸은 그대로", W / 2, 520, 120, C.white, lin(u, 2.2, 2.8), false); tagExample(lin(u, 1, 1.5)); },
+  bigq(u) { bg(); big("뭐가 빠졌던 걸까?", W / 2, 500, 170, C.white, lin(u, .1, .6)); text("체중계가 말 안 해 주는 것", W / 2, 760, 40, C.mint, 800, "center", lin(u, .7, 1.2)); },
+  promise(u, s) { bg(); const items = [["01", "체중계 대신 볼 숫자", "img_09", C.sky], ["02", "집에서 근력운동 2가지", "img_10", C.mint], ["03", "단백질 한 줄 규칙", "food", C.yel]];
+    const tt = [0, 0.32, 0.62].map(k => s.vs - s.start + k * (s.ve - s.vs));
+    items.forEach(([n, t1, im, col], i) => { const p = lin(u, tt[i], tt[i] + .5), x = 120 + i * 580, y = 230;
+      card(x, y, 520, 600, col, p); if (p <= 0) return; g.save(); g.globalAlpha *= clamp(p * 1.4); photo(im, 1.1, .5, .45, 1, x + 20, y + 20, 480, 330); g.restore();
+      text(n, x + 40, y + 420, 60, col, 900, "left", p); text(t1, x + 40, y + 510, 40, C.white, 800, "left", p); }); },
+  photo(u, s) { photo(s.img, 1 + .05 * u / (s.end - s.start), .5, .5); vignette();
+    if (s.no === 6) for (let i = 0; i < 6; i++) { const y = 300 + i * 70, x = ((u * 900 + i * 300) % 2200) - 200; line(x, y, x + 260, y, C.sky, 1, 4); } },
+  graph(u, s) { bg(); const x0 = 220, y0 = 860, w = 1480, h = 600, P = [[0, .15], [.18, .5], [.36, .7], [.55, .73], [.7, .72], [.82, .5], [1, .25]];
+    g.strokeStyle = "rgba(154,166,189,.5)"; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, y0 - h); g.lineTo(x0, y0); g.lineTo(x0 + w, y0); g.stroke();
+    text("체중", x0 - 30, y0 - h - 40, 32, C.dim, 700, "center"); text("시간", x0 + w, y0 + 50, 32, C.dim, 700, "right");
+    const p = io(lin(u, .3, s.ve - s.start - .3)); g.save(); glowStroke(C.coral, 24); g.strokeStyle = C.coral; g.lineWidth = 9; g.lineJoin = "round"; g.beginPath();
+    const n = 100; for (let i = 0; i <= n * p; i++) { const q = i / n; let k = 0; while (k < P.length - 2 && P[k + 1][0] < q) k++; const a = P[k], b = P[k + 1], r = io((q - a[0]) / (b[0] - a[0]));
+      const x = x0 + q * w, y = y0 - h + mix(a[1], b[1], r) * h; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.restore();
+    chip("쭉 빠짐", x0 + 200, y0 - h + 120, C.mint, lin(u, 1, 1.5)); chip("멈춤", x0 + 820, y0 - 180, C.dim, lin(u, 3, 3.5)); chip("다시 오름", x0 + 1200, y0 - h + 60, C.coral, lin(u, 4.6, 5.1)); tagExample(lin(u, .3, .8)); },
+  scale2(u) { photo("img_01", mix(1.15, 1.6, io(lin(u, 0, 3))), .5, .9); vignette(.6);
+    const cols = [C.coral, C.mint, C.sky, C.dim]; cols.forEach((c, i) => { const p = lin(u, 1 + i * .25, 1.8 + i * .25); dot(860 + i * 70, mix(800, 400 - i * 30, ease(p)), 18, c, p); });
+    big("지방만 재는 게 아니다", W / 2, 230, 96, C.white, lin(u, 1.4, 2), false); },
+  layers(u, s) { bg(); photo("img_05", 1.1, .5, .3, .95, 160, 60, 820, 960);
+    const L = [["뼈 등", C.dim, 110], ["수분", C.sky, 250], ["근육", C.mint, 200], ["지방", C.coral, 180]]; let y = 900;
+    L.forEach(([n, col, h], i) => { const p = lin(u, .4 + i * .55, .9 + i * .55); if (p > 0) { g.save(); glowStroke(col, 20); g.fillStyle = col; g.globalAlpha *= clamp(p * 1.5); rr(1120, y - h * ease(p), 240, h * ease(p) - 8, 10); g.fill(); g.restore(); text(n, 1400, y - h / 2, 52, col, 900, "left", p); } y -= h; });
+    text("높이는 그림일 뿐 · 실제 비율 아님", 1120, 960, 26, C.dim, 600, "left", lin(u, 2.5, 3));
+    const q = lin(u, s.ve - s.start - 2.4, s.ve - s.start - 1.6); chip("? 무엇이 빠졌는지 모름", 1120, 120, C.yel, q, 36); },
+  compare(u) { bg(); const p1 = lin(u, .3, .8), p2 = lin(u, 1.6, 2.1);
+    card(150, 240, 700, 520, C.coral, p1); text("지방", 500, 420, 64, C.coral, 900, "center", p1); text("-1kg", 500, 560, 130, C.white, 900, "center", p1);
+    card(1070, 240, 700, 520, C.sky, p2); text("수분 · 근육", 1420, 420, 64, C.sky, 900, "center", p2); text("-1kg", 1420, 560, 130, C.white, 900, "center", p2);
+    big("≠", W / 2, 500, 200, C.yel, lin(u, 2.6, 3.1), false); },
+  glow(u, s) { bg(); photo("img_05", 1.1, .5, .3, 1, 160, 60, 820, 960); const fade = u > 2.2 ? .5 + .5 * Math.cos((u - 2.2) * 9) * (1 - lin(u, 2.2, 4)) : 1;
+    const a = lin(u, .2, .8) * fade; blob(P.thighL[0], P.thighL[1], 34, 110, "rgba(46,230,168,.9)", a); blob(P.thighR[0], P.thighR[1], 34, 110, "rgba(46,230,168,.9)", a);
+    lens("img_05", P.lensS[0], P.lensS[1], 1380, 470, 250, 2.4, lin(u, 1, 1.6)); line(P.thighR[0] + 40, P.thighR[1], 1140, 470, C.mint, lin(u, 1, 1.5));
+    big("근육도 같이 빠진다", 1380, 860, 70, C.coral, lin(u, 2.2, 2.7), false); },
+  cite1(u, s) { bg(); cite(260, 140, 1400, "Ballor 외 · Am J Clin Nutr · 1988", "비만 여성 40명 · 8주 · 식사 제한 vs 식사 제한 + 근력운동", lin(u, .2, .7));
+    const v = s.vs - s.start, d = s.ve - s.vs; const p1 = lin(u, v + d * .45, v + d * .45 + .5), p2 = lin(u, v + d * .6, v + d * .6 + .5);
+    card(260, 400, 660, 420, C.coral, p1); text("식사 제한만", 590, 480, 48, C.coral, 900, "center", p1); text("제지방 ↓", 590, 640, 96, C.white, 900, "center", p1);
+    card(1000, 400, 660, 420, C.mint, p2); text("+ 근력운동", 1330, 480, 48, C.mint, 900, "center", p2); text("제지방 유지", 1330, 640, 96, C.white, 900, "center", p2);
+    text("제지방 = 몸무게 − 지방 (근육 · 수분 · 뼈 등)", W / 2, 900, 28, C.dim, 600, "center", p2); },
+  hanger(u) { photo("img_06", 1 + .04 * u / 5, .5, .5); vignette(.5); chip("근육 = 몸의 옷걸이", 80, 80, C.mint, lin(u, .4, .9), 40); },
+  hanger2(u) { const sl = ease(lin(u, .1, .8)); photo("img_06", 1.15, .5, .5, 1, 0, 0, W / 2, H); photo("img_07", 1.15, .5, .5, 1, W / 2 + (1 - sl) * W / 2, 0, W / 2, H);
+    g.fillStyle = C.white; g.fillRect(W / 2 - 3, 0, 6, H); chip("근육 지킴", 60, 60, C.mint, lin(u, .6, 1)); chip("근육 빠짐", W / 2 + 60, 60, C.coral, lin(u, .9, 1.3));
+    big("숫자는 줄어도 선은 처진다", W / 2, 960, 64, C.white, lin(u, 2.2, 2.7), false); },
+  cycle(u) { bg(); const cx = W / 2, cy = 520, r = 300, p = lin(u, .2, 2.5);
+    g.save(); g.strokeStyle = "rgba(154,166,189,.25)"; g.lineWidth = 34; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); g.restore();
+    ring(cx, cy, r, C.sky, p, 34); for (let i = 0; i < 28; i++) { const a = -Math.PI / 2 + i / 28 * Math.PI * 2; g.fillStyle = i < 5 ? C.coral : "rgba(242,245,250,.5)"; g.beginPath(); g.arc(cx + Math.cos(a) * (r + 60), cy + Math.sin(a) * (r + 60), 7, 0, 7); g.fill(); }
+    text("생리 주기", cx, cy - 30, 72, C.white, 900, "center", lin(u, .3, .8)); text("몸속 수분이 오르내린다", cx, cy + 50, 36, C.sky, 700, "center", lin(u, 1, 1.5));
+    const dr = (u * .7) % 1; blob(cx + r + 160, cy - 200 + dr * 60, 26, 34, "rgba(79,179,255,.95)", 1 - dr); text("주기 길이는 사람마다 다름", cx, 980, 26, C.dim, 600, "center", lin(u, 1, 1.5)); },
+  cite2(u, s) { bg(); cite(260, 60, 1400, "White 외 · Obstet Gynecol Int · 2011", "여성 62명 · 765주기 · 스스로 적은 붓기 점수(0~4)", lin(u, .2, .7));
+    const x0 = 260, y0 = 900, w = 1400, h = 520, P2 = [[0, .9], [.06, .95], [.18, .45], [.3, .22], [.45, .35], [.55, .48], [.8, .62], [1, .85]];
+    const v = s.vs - s.start, d = s.ve - s.vs, p = io(lin(u, v + d * .25, v + d * .8));
+    g.strokeStyle = "rgba(154,166,189,.4)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + w, y0); g.stroke();
+    g.save(); glowStroke(C.sky, 22); g.strokeStyle = C.sky; g.lineWidth = 8; g.beginPath(); for (let i = 0; i <= 100 * p; i++) { const q = i / 100; let k = 0; while (k < P2.length - 2 && P2[k + 1][0] < q) k++; const a = P2[k], b = P2[k + 1], r = io((q - a[0]) / (b[0] - a[0]));
+      const x = x0 + q * w, y = y0 - mix(a[1], b[1], r) * h; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); g.restore();
+    chip("생리 첫날 ▲ 가장 높음", x0 + 30, y0 - h - 30, C.coral, lin(u, v + d * .4, v + d * .4 + .4)); chip("난포기 중반 ▼ 가장 낮음", x0 + .3 * w - 60, y0 - .22 * h + 30, C.mint, lin(u, v + d * .75, v + d * .75 + .4));
+    text("곡선 모양은 설명용 · 논문 그래프 아님", x0 + w, y0 + 50, 24, C.dim, 600, "right", lin(u, 1, 1.5)); },
+  sad(u, s) { photo("img_08", 1 + .05 * u / 5, .35, .5); vignette(.55); const cx = 1440, cy = 500, R = 230;
+    const L = [["숫자 ↑", C.coral, -90], ["더 굶기", C.yel, 30], ["근육 ↓", C.coral, 150]];
+    L.forEach(([t1, col, a], i) => { const p = lin(u, .6 + i * .9, 1.1 + i * .9), r = a * Math.PI / 180; const x = cx + Math.cos(r) * R, y = cy + Math.sin(r) * R;
+      g.save(); g.font = F(40, 900); const w = g.measureText(t1).width; g.restore(); chip(t1, x - w / 2 - 24, y - 34, col, p, 40);
+      const r2 = (a + 120) * Math.PI / 180, q = lin(u, 1 + i * .9, 1.5 + i * .9); if (q > 0) { g.save(); glowStroke(C.white, 10); g.strokeStyle = "rgba(242,245,250,.8)"; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, R, r + .35, r + .35 + (r2 - r - .7) * ease(q)); g.stroke(); g.restore(); } }); },
+  tape(u) { photo("img_09", 1 + .05 * u / 6, .5, .5); vignette(.45); const pz = lin(u, .1, .5), out = lin(u, 1.6, 2.1);
+    if (out < 1) { g.save(); g.globalAlpha *= clamp(pz * 2) * (1 - out); g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(0, 0, W, H); const s = mix(1.4, 1, back(pz)); g.translate(W / 2, H / 2); g.scale(s, s);
+      glowStroke(C.white, 30); g.strokeStyle = C.white; g.lineWidth = 12; g.beginPath(); g.arc(0, 0, 150, 0, 7); g.stroke(); g.fillStyle = C.white; g.fillRect(-55, -70, 36, 140); g.fillRect(19, -70, 36, 140); g.restore(); }
+    line(P.tape[0] - 260, P.tape[1], P.tape[0] + 260, P.tape[1], C.yel, lin(u, 3, 3.8), 6); chip("배꼽 높이 · 숨 내쉰 채", P.tape[0] + 300, P.tape[1] - 34, C.yel, lin(u, 3.4, 3.9), 34); },
+  checks(u, s) { bg(); const v = s.vs - s.start, d = s.ve - s.vs, p1 = lin(u, .2, .7), p2 = lin(u, v + d * .52, v + d * .52 + .5);
+    card(110, 160, 800, 760, C.mint, p1); text("① 일주일 평균만 본다", 160, 240, 46, C.mint, 900, "left", p1);
+    const hs = [.55, .75, .45, .9, .62, .58, .7]; hs.forEach((h, i) => { const q = lin(u, .6 + i * .15, 1 + i * .15); if (q > 0) { g.fillStyle = C.sky; g.globalAlpha = clamp(q * 2); rr(190 + i * 95, 820 - h * 420 * ease(q), 64, h * 420 * ease(q), 8); g.fill(); g.globalAlpha = 1; } });
+    line(170, 820 - .65 * 420, 850, 820 - .65 * 420, C.yel, lin(u, 1.8, 2.5), 6); text("평균", 860, 820 - .65 * 420 - 40, 30, C.yel, 800, "right", lin(u, 2.2, 2.6));
+    card(1010, 160, 800, 760, C.mint, p2); text("② 주기 같은 시점끼리", 1060, 240, 46, C.mint, 900, "left", p2);
+    for (let m = 0; m < 2; m++) { text(m ? "이번 달" : "지난달", 1060 + m * 380, 330, 28, C.dim, 700, "left", p2); for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) { const x = 1060 + m * 380 + c * 46, y = 370 + r * 56;
+      g.globalAlpha = clamp(p2 * 2); g.strokeStyle = "rgba(154,166,189,.5)"; g.lineWidth = 2; rr(x, y, 38, 46, 6); g.stroke(); if (r === 1 && c === 3) { const q = lin(u, v + d * .75, v + d * .75 + .4); g.fillStyle = C.mint; g.globalAlpha = clamp(q * 2); rr(x, y, 38, 46, 6); g.fill(); } g.globalAlpha = 1; } }
+    text("같은 칸끼리 비교", 1410, 680, 40, C.white, 800, "center", lin(u, v + d * .8, v + d * .8 + .4)); },
+  ok(u) { bg(); const p1 = lin(u, .2, .6), p2 = lin(u, .8, 1.2);
+    card(260, 200, 600, 400, C.dim, p1); text("체중", 560, 300, 48, C.dim, 800, "center", p1); text("→ 그대로", 560, 450, 80, C.white, 900, "center", p1);
+    card(1060, 200, 600, 400, C.mint, p2); text("허리 둘레", 1360, 300, 48, C.mint, 800, "center", p2); text("↓ 줄었다", 1360, 450, 80, C.white, 900, "center", p2);
+    big("제대로 가는 중", W / 2, 800, 120, C.mint, lin(u, 2, 2.5)); },
+  squat(u, s) { // V2 자리: 선 자세 ↔ 앉은 자세 번갈아(영상 생성 전 임시)
+    const ph = (Math.sin((u - .5) * Math.PI / 1.6) + 1) / 2; photo("img_10", 1.04, .5, .5); photo("img_11", 1.04, .5, .5, ph); vignette(.4);
+    chip("운동 1 · 의자 스쿼트", 60, 60, C.mint, lin(u, .2, .6), 40); chip("V2 영상 자리(임시)", W - 400, 60, C.dim, 1, 26); },
+  squat2(u) { photo("img_11", 1.06, .5, .5); vignette(.45);
+    dot(P.knee[0], P.knee[1], 46, C.mint, lin(u, .3, .8)); line(P.knee[0], P.knee[1], P.toe[0], P.toe[1], C.mint, lin(u, .6, 1.2), 6);
+    lens("img_11", P.hipS[0], P.hipS[1], 1560, 330, 200, 2.2, lin(u, 1.6, 2.2)); text("엉덩이 · 허벅지", 1560, 580, 36, C.mint, 800, "center", lin(u, 1.8, 2.3));
+    card(1380, 700, 380, 260, C.coral, lin(u, 2.4, 2.9)); text("무릎 안쪽으로 ×", 1570, 760, 32, C.coral, 800, "center", lin(u, 2.4, 2.9)); cross(1570, 870, 50, lin(u, 2.7, 3.1));
+    chip("발바닥 전체로 밀기", 80, 900, C.mint, lin(u, 3.6, 4.1), 40); },
+  hud(u) { photo("img_11", 1.1, .3, .5); vignette(.5); g.fillStyle = "rgba(10,18,34,.35)"; g.fillRect(0, 0, W, H);
+    const cx = 1450, cy = 450, p = lin(u, .3, 3); g.save(); g.strokeStyle = "rgba(154,166,189,.3)"; g.lineWidth = 22; g.beginPath(); g.arc(cx, cy, 230, 0, 7); g.stroke(); g.restore(); ring(cx, cy, 230, C.mint, p, 22);
+    text("10~12회", cx, cy - 30, 84, C.white, 900, "center", lin(u, .3, .8)); text("× 3세트", cx, cy + 60, 56, C.mint, 900, "center", lin(u, .5, 1));
+    chip("쉬워지면 → 의자 낮추기 · 더 천천히", 1060, 800, C.yel, lin(u, 2.4, 2.9), 34); text("횟수는 일반 권장 범위(확인 중)", 1060, 900, 24, C.dim, 600, "left", lin(u, 2.4, 2.9)); },
+  bridge(u) { const ph = (Math.sin((u - .5) * Math.PI / 1.6) + 1) / 2; photo("img_12", 1.04, .5, .55); photo("img_13", 1.04, .5, .55, ph); vignette(.4);
+    chip("운동 2 · 글루트 브릿지", 60, 60, C.mint, lin(u, .2, .6), 40); chip("V3 영상 자리(임시)", W - 400, 60, C.dim, 1, 26); },
+  bridge2(u) { photo("img_13", 1.06, .5, .55); vignette(.45); line(P.sh[0], P.sh[1], P.kn[0], P.kn[1], C.mint, lin(u, .3, 1.2), 7);
+    blob(P.glute[0], P.glute[1], 110, 80, "rgba(46,230,168,.85)", lin(u, 1, 1.6) * (.75 + .25 * Math.sin(u * 5))); chip("어깨 – 무릎 일직선", P.sh[0], P.sh[1] - 140, C.mint, lin(u, .8, 1.3), 36);
+    card(80, 80, 400, 300, C.coral, lin(u, 2.3, 2.8)); text("허리 꺾기 ×", 280, 140, 36, C.coral, 800, "center", lin(u, 2.3, 2.8)); cross(280, 260, 56, lin(u, 2.6, 3)); },
+  single(u, s) { photo("img_14", 1.05, .5, .55); vignette(.45); chip("STEP 2 · 한 다리", 60, 60, C.mint, lin(u, .3, .8), 40);
+    const v = s.vs - s.start, d = s.ve - s.vs; chip("15회 × 3세트", 1420, 70, C.white, lin(u, .5, 1), 36); chip("두 운동 · 주 2~3회", 1420, 160, C.yel, lin(u, v + d * .55, v + d * .55 + .5), 36);
+    text("횟수 · 빈도는 일반 권장(확인 중)", 1420, 270, 24, C.dim, 600, "left", lin(u, v + d * .55, v + d * .55 + .5)); },
+  food(u, s) { photo("food", 1 + .05 * u / 8, .5, .5); vignette(.5); chip("03 단백질", 60, 60, C.yel, lin(u, .2, .6), 44);
+    const v = s.vs - s.start, d = s.ve - s.vs, p = lin(u, v + d * .3, v + d * .3 + .5); card(560, 380, 800, 320, C.yel, p);
+    text("체중 1kg당 하루", W / 2, 460, 44, C.white, 800, "center", p); text("1.2 ~ 1.6 g", W / 2, 590, 120, C.yel, 900, "center", p);
+    chip("Leidy 외 · Am J Clin Nutr · 2015", 60, 960, C.sky, lin(u, v + d * .5, v + d * .5 + .5), 28); },
+  calc(u, s) { bg(); tagExample(lin(u, .2, .6)); const v = s.vs - s.start, d = s.ve - s.vs;
+    const p1 = lin(u, .2, .7); card(260, 120, 1400, 300, C.yel, p1); text("55 kg × 1.2 ~ 1.6 g", W / 2, 220, 72, C.white, 900, "center", p1);
+    const k = io(lin(u, v + d * .2, v + d * .45)); text(`= 하루 ${Math.round(66 * k)} ~ ${Math.round(88 * k)} g`, W / 2, 330, 60, C.yel, 900, "center", lin(u, v + d * .2, v + d * .25));
+    for (let i = 0; i < 3; i++) { const p = lin(u, v + d * .55 + i * .25, v + d * .55 + i * .25 + .4), x = 560 + i * 400, y = 700; g.save(); g.globalAlpha = clamp(p * 2); glowStroke(C.white, 16); g.strokeStyle = C.white; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 150 * back(p), 0, 7); g.stroke(); g.restore();
+      text(["아침", "점심", "저녁"][i], x, y - 50, 32, C.dim, 700, "center", p); text("22~29 g", x, y + 20, 50, C.white, 900, "center", p); } },
+  warn(u, s) { photo("img_15", 1.05, .5, .5, .35); g.fillStyle = "rgba(13,20,36,.6)"; g.fillRect(0, 0, W, H); const v = s.vs - s.start, d = s.ve - s.vs;
+    const p0 = lin(u, .1, .5); g.save(); g.globalAlpha = clamp(p0 * 2); glowStroke(C.yel, 30); g.strokeStyle = C.yel; g.lineWidth = 14; g.lineJoin = "round"; g.beginPath(); g.moveTo(330, 250); g.lineTo(160, 560); g.lineTo(500, 560); g.closePath(); g.stroke(); g.restore(); text("!", 330, 450, 150, C.yel, 900, "center", p0);
+    ["임신 · 수유 중", "생리가 멈췄거나 불규칙", "섭식 문제를 겪은 적이 있음", "지병 · 복용 중인 약"].forEach((t1, i) => chip(t1, 680, 180 + i * 130, C.yel, lin(u, v + d * (.04 + i * .18), v + d * (.04 + i * .18) + .4), 46));
+    big("→ 식단 바꾸기 전에 전문가와 상담", 1150, 800, 54, C.white, lin(u, v + d * .78, v + d * .78 + .5), false);
+    text("이 영상은 일반 정보이며 개인 상황은 전문가와 상의하세요", W / 2, 1000, 24, C.dim, 600, "center", lin(u, .5, 1)); },
+  summary(u, s) { bg(); const v = s.vs - s.start, d = s.ve - s.vs, p1 = lin(u, v + d * .1, v + d * .1 + .5), p2 = lin(u, v + d * .5, v + d * .5 + .5);
+    card(150, 220, 760, 560, C.coral, p1); text("가짜 감량", 530, 340, 72, C.coral, 900, "center", p1); text("수분 · 근육이 빠진", 530, 500, 48, C.white, 800, "center", p1); text("숫자", 530, 600, 96, C.white, 900, "center", p1);
+    card(1010, 220, 760, 560, C.mint, p2); text("진짜 감량", 1390, 340, 72, C.mint, 900, "center", p2); text("근육 지키며 지방이 빠진", 1390, 500, 48, C.white, 800, "center", p2); text("둘레", 1390, 600, 96, C.white, 900, "center", p2);
+    ["근력운동 2가지", "끼니마다 단백질", "체중은 주 평균"].forEach((t1, i) => chip(t1, 330 + i * 440, 860, C.mint, lin(u, d * .8 + i * .2, d * .8 + i * .2 + .4), 36)); },
+  ending(u) { photo("img_16", 1 + .05 * u / 7, .5, .5); vignette(.55); const p = lin(u, 2.4, 3);
+    g.save(); g.globalAlpha = clamp(p * 1.4) * .55; g.fillStyle = C.navy; g.fillRect(W * .52, 0, W * .48, H); g.restore();
+    big("숫자 말고,", 1440, 400, 110, C.white, p); big("둘레", 1440, 600, 230, C.mint, lin(u, 2.8, 3.4)); },
+};
+
+// 그림마다 다른 자리(화면 좌표). 그림을 보고 맞춘 값 — 그림을 다시 뽑으면 다시 맞춘다
+const P = { thighL: [565, 690], thighR: [640, 690], lensS: [.515, .52], tape: [915, 745], knee: [864, 560], toe: [930, 985], hipS: [.59, .53],
+  sh: [480, 770], kn: [1390, 360], glute: [915, 490] };
+window.P = P;
+
+// ---------- 자막 ----------
+function subtitle(t) { let cur = null; for (const s of D.scenes) for (const c of s.subs) if (t >= c[0] - .05 && t < c[1] + .25) cur = c; if (!cur) return;
+  const a = clamp(lin(t, cur[0] - .05, cur[0] + .1)); g.save(); g.globalAlpha = a; g.font = F(48, 800); g.textAlign = "center"; g.textBaseline = "middle";
+  const w = g.measureText(cur[2]).width; g.fillStyle = "rgba(0,0,0,.45)"; rr(W / 2 - w / 2 - 30, 980 - 40, w + 60, 80, 14); g.fill();
+  g.lineWidth = 8; g.strokeStyle = "rgba(0,0,0,.85)"; g.strokeText(cur[2], W / 2, 982); g.fillStyle = C.white; g.fillText(cur[2], W / 2, 982); g.restore(); }
+
+function scene(t) { for (const s of D.scenes) if (t >= s.start && t < s.end) return s; return D.scenes[D.scenes.length - 1]; }
+function drawScene(s, t) { g.save(); (K[s.kind] || K.photo)(t - s.start, s); g.restore(); }
+function render(t) { t = clamp(t, 0, D.total - 1e-3); g.clearRect(0, 0, W, H); g.globalAlpha = 1; g.shadowBlur = 0;
+  const s = scene(t), i = D.scenes.indexOf(s), X = .3;
+  if (i > 0 && t < s.start + X) { drawScene(D.scenes[i - 1], t); g.save(); g.globalAlpha = ease(lin(t, s.start, s.start + X)); drawScene(s, t); g.restore(); } else drawScene(s, t);
+  subtitle(t);
+  const pr = t / D.total; g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, H - 6, W, 6); g.fillStyle = C.mint; g.fillRect(0, H - 6, W * pr, 6); }
+window.render = render;
+
+Promise.all(loads.concat([document.fonts.load(F(40, 900)), document.fonts.load(F(40, 800))])).then(() => { render(0); window.READY = true; });
+
+const inStudio = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
+if (!inStudio) {
+  const au = new Audio(window.AUDIO); let t0 = null;
+  addEventListener("click", () => { t0 = performance.now(); au.currentTime = 0; au.play(); loop(); });
+  function loop() { render(((performance.now() - t0) / 1000) % window.DURATION); requestAnimationFrame(loop); }
+}
+})();
+</script>
+</body>
+</html>

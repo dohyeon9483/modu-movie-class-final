@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스토리보드</title>
+<!--
+  장면표(JSON)를 읽어 장면별 정지 칸 · 자막 · 길이 · 메모를 한 페이지에 그린다.
+
+  장면표를 넣는 방법(셋 중 하나)
+    1) scripts/build_storyboard.py scenes.json  → 아래 <script id="scenes-data"> 안에 장면표를 넣은 html 을 만든다(권장. 파일만 열어도 보임)
+    2) 서버로 열 때: storyboard.html?data=scenes.json
+    3) 화면의 «장면표 열기» 버튼으로 JSON 파일 고르기
+
+  장면표 형식은 templates/scenes.example.json 을 보세요.
+  "sketch" 에 그림 파일 경로(이 html 기준)를 넣으면 그 칸에 그림이 들어가고, 비어 있으면 상자와 화면 설명이 들어간다.
+-->
+<style>
+  :root{
+    --bg:#f4f3ef; --paper:#ffffff; --ink:#1d1f23; --muted:#6b707a; --line:#dcdad3;
+    --frame:#eceae4; --frame-line:#b9b6ad; --accent:#2f6fd6; --warn:#b4570c; --warn-bg:#fff3e4;
+    --cap-bg:rgba(0,0,0,.72); --cap-ink:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#141518; --paper:#1d1f23; --ink:#e8e9ec; --muted:#9aa0aa; --line:#30333a;
+      --frame:#25282e; --frame-line:#4a4e57; --accent:#6aa2ff; --warn:#ffb36b; --warn-bg:#3a2a18;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#141518; --paper:#1d1f23; --ink:#e8e9ec; --muted:#9aa0aa; --line:#30333a;
+    --frame:#25282e; --frame-line:#4a4e57; --accent:#6aa2ff; --warn:#ffb36b; --warn-bg:#3a2a18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 16px 48px}
+  header{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:24px;margin:0;letter-spacing:-0.01em}
+  .meta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 14px}
+  .meta b{color:var(--ink)}
+  .memo{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .tools{display:flex;gap:8px;align-items:center}
+  .tools button,.tools label{font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+
+  /* 장면 길이 띠 */
+  .strip{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--paper);margin-bottom:6px}
+  .strip a{display:flex;align-items:center;justify-content:center;min-width:0;color:var(--ink);text-decoration:none;font-size:12px;
+    border-right:1px solid var(--line);white-space:nowrap;overflow:hidden}
+  .strip a:nth-child(odd){background:var(--frame)}
+  .strip a:last-child{border-right:0}
+  .strip a.gap{background:repeating-linear-gradient(45deg,var(--warn-bg),var(--warn-bg) 4px,transparent 4px,transparent 8px);color:var(--warn)}
+  .scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:16px}
+
+  .checks{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+  .checks ul{margin:4px 0 0;padding-left:18px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;break-inside:avoid}
+  .head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .no{font-weight:800;font-size:17px}
+  .time{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  .time b{color:var(--ink)}
+  .frame{position:relative;width:100%;border-radius:8px;overflow:hidden;background:var(--frame);border:1.5px dashed var(--frame-line)}
+  .frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .frame .sk{position:absolute;inset:0;padding:14px 12px 64px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}
+  .frame .sk .tag{font-size:11px;letter-spacing:.04em;border:1px solid var(--frame-line);border-radius:4px;padding:0 6px;align-self:flex-start}
+  .frame .cap{position:absolute;left:8%;right:8%;bottom:9%;text-align:center;font-weight:700;font-size:14px;line-height:1.35;
+    color:var(--cap-ink);background:var(--cap-bg);border-radius:6px;padding:5px 8px}
+  .frame.has-img{border-style:solid}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13.5px}
+  dt{color:var(--muted);white-space:nowrap}
+  dd{margin:0;white-space:pre-wrap}
+  .empty{color:var(--muted)}
+  #drop{border:2px dashed var(--line);border-radius:12px;padding:40px 20px;text-align:center;color:var(--muted)}
+
+  @media print{
+    body{background:#fff}
+    .tools{display:none}
+    .grid{grid-template-columns:repeat(3,1fr)}
+    .card{border-color:#ccc}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">스토리보드</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="tools">
+      <label>장면표 열기 <input type="file" id="pick" accept=".json,application/json" hidden></label>
+      <button onclick="window.print()">인쇄 · PDF</button>
+    </div>
+  </header>
+  <p class="memo" id="memo"></p>
+  <div id="board"></div>
+</div>
+
+<!-- build_storyboard.py 가 이 안에 장면표(JSON)를 넣는다. 손으로 넣어도 된다. -->
+<script type="application/json" id="scenes-data">
+{
+  "title": "콘크리트에 왜 철근을 넣을까 — 15초 건축 원리 쇼츠",
+  "project": "arch-rebar-01",
+  "size": {
+    "width": 1080,
+    "height": 1920
+  },
+  "memo": "기획안(확인 전). 배경 = Gemini Omni 클립 3개(글자 없음) · 글자 · 화살표 · 금 · 스캔 = 코드. 낭독 = Gemini TTS 4문장(약 78음절 ≈ 11초). 클립 A=#1, B=#2, C=#3+#4(한 컷 7초). 사실: 압축에 강 · 인장에 약 — 출처 대조 전(plan.md 4). 스케치는 코드로 그린 SVG(sketches/).",
+  "scenes": [
+    {
+      "no": 1,
+      "start": 0,
+      "end": 4,
+      "screen": "[클립 A · 4초] 공사 중인 건물 안, 콘크리트 보 하나를 아래에서 올려다봄 → 아주 느린 밀어 넣기. [코드] 0.3초 큰 글자 «왜 철근?» 쾅(뒤에 같은 글자 얇은 테두리로 크게), 1.5초 보 위로 하중 화살표 ↓ 3개 떨어짐.",
+      "caption": "콘크리트는 돌처럼 단단한데, 왜 철근을 넣을까요?",
+      "sound": "BGM 첫 마디(낮은 베이스 펄스) · 0.3초 «쿵» · 화살표마다 짧은 «틱»",
+      "note": "첫 1초 안에 질문 글자. 클립 A 프롬프트: 고정에 가까운 느린 dolly-in, no text",
+      "sketch": "sketches/s01.svg"
+    },
+    {
+      "no": 2,
+      "start": 4,
+      "end": 8,
+      "screen": "[클립 B · 4초] 같은 보 옆모습, 고정 카메라. 보가 아주 살짝 휜다. [코드] 보 윗면에 파란 «누름» 화살표 →←, 아랫면에 빨간 «당김» 화살표 ←→. 6초에 아랫면에서 금이 지그재그로 위로 자라고(코드 선) 화면 살짝 흔들림.",
+      "caption": "누르는 힘엔 강하지만, 당기는 힘엔 약하거든요.",
+      "sound": "6초 «빠직» + 낮은 울림, BGM 잠깐 비움",
+      "note": "금은 AI가 아니라 코드로 그린다(위치 · 모양 통제). 휘는 정도는 과장 표현 — «과장» 표시 여부 확인",
+      "sketch": "sketches/s02.svg"
+    },
+    {
+      "no": 3,
+      "start": 8,
+      "end": 12,
+      "screen": "[클립 C 앞 · 4초] 같은 보가 반투명 X-ray처럼 비치며 아래쪽에 철근 4가닥. [코드] 스캔 선이 위→아래로 훑고 지나간 자리 철근이 주황으로 빛남. 빨간 «당김» 화살표가 철근 쪽으로 빨려 들어가 철근을 따라 흐름.",
+      "caption": "그래서 당겨지는 아래쪽에 철근을 넣습니다.",
+      "sound": "스캔 «휘잉» · 철근 빛날 때 금속 «칭»",
+      "note": "클립 C 는 한 컷 7초(#3+#4). 철근 위치가 화면에서 고정돼야 코드 빛이 맞음 → 고정 카메라",
+      "sketch": "sketches/s03.svg"
+    },
+    {
+      "no": 4,
+      "start": 12,
+      "end": 15,
+      "screen": "[클립 C 뒤 · 3초] 같은 보 위에 하중 ↓ 다시 떨어짐 → 이번엔 버팀. [코드] 왼쪽 큰 글자 «누름 = 콘크리트»(회색), 오른쪽 «당김 = 철근»(주황), 마지막 0.5초 두 단어가 합쳐져 «철근콘크리트» 한 줄.",
+      "caption": "누르는 건 콘크리트가, 당기는 건 철근이.",
+      "sound": "하중 «쿵» 뒤 버팀 «텅» · BGM 마지막 마디 꽉 채우고 끝",
+      "note": "마지막 글자 1초 이상 머물게",
+      "sketch": "sketches/s04.svg"
+    }
+  ]
+}
+</script>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const num = x => Number(x) || 0;
+  const sec = x => (Math.round(num(x) * 10) / 10).toFixed(1);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function render(data) {
+    const scenes = (data.scenes || []).slice().sort((a, b) => num(a.start) - num(b.start));
+    const W = num(data.size && data.size.width) || 1080, H = num(data.size && data.size.height) || 1920;
+    const total = scenes.length ? Math.max(...scenes.map(s => num(s.end))) : 0;
+    document.title = (data.title || '스토리보드');
+    $('#title').textContent = data.title || '스토리보드';
+    $('#meta').innerHTML = [
+      data.project ? `프로젝트 <b>${esc(data.project)}</b>` : '',
+      `장면 <b>${scenes.length}개</b>`, `전체 <b>${sec(total)}초</b>`, `화면 <b>${W}×${H}</b>`
+    ].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+    $('#memo').textContent = data.memo || '';
+
+    // 점검: 빈 시간 · 겹침 · 길이 0 · 자막 없음
+    const checks = [];
+    let strip = '', cursor = 0;
+    scenes.forEach((s, i) => {
+      const a = num(s.start), b = num(s.end), name = `장면 ${s.no != null ? s.no : i + 1}`;
+      if (b <= a) checks.push(`${name}: 끝(${sec(b)}초)이 시작(${sec(a)}초)보다 앞이거나 같습니다`);
+      if (a > cursor + 0.05) { checks.push(`${sec(cursor)}~${sec(a)}초가 어느 장면에도 없습니다`);
+        strip += `<a class="gap" style="flex:${a - cursor}" title="빈 시간">빈칸</a>`; }
+      if (a < cursor - 0.05) checks.push(`${name}이 앞 장면과 ${sec(cursor - a)}초 겹칩니다`);
+      if (!String(s.caption || '').trim()) checks.push(`${name}: 자막이 비었습니다(자막이 없는 장면이면 «(자막 없음)»이라고 적어 두세요)`);
+      strip += `<a href="#scene-${i}" style="flex:${Math.max(b - a, 0.01)}" title="${esc(name)} · ${sec(a)}–${sec(b)}초">${esc(s.no != null ? s.no : i + 1)}</a>`;
+      cursor = Math.max(cursor, b);
+    });
+
+    const cards = scenes.map((s, i) => {
+      const a = num(s.start), b = num(s.end);
+      const img = String(s.sketch || '').trim();
+      const frame = img
+        ? `<div class="frame has-img" style="aspect-ratio:${W}/${H}"><img src="${esc(img)}" alt="장면 ${esc(s.no)} 스케치">${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}</div>`
+        : `<div class="frame" style="aspect-ratio:${W}/${H}"><div class="sk"><span class="tag">스케치 자리</span><span>${esc(s.screen) || '<span class="empty">(화면 설명 없음)</span>'}</span></div>${s.caption ? `<div class="cap">${esc(s.caption)}</div>` : ''}</div>`;
+      const row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+      return `<article class="card" id="scene-${i}">
+        <div class="head"><span class="no">장면 ${esc(s.no != null ? s.no : i + 1)}</span>
+          <span class="time">${sec(a)}–${sec(b)}초 · <b>${sec(b - a)}초</b></span></div>
+        ${frame}
+        <dl>${row('화면', s.screen)}${row('자막', s.caption)}${row('소리', s.sound)}${row('메모', s.note)}</dl>
+      </article>`;
+    }).join('');
+
+    $('#board').innerHTML =
+      (scenes.length ? `<div class="strip">${strip}</div><div class="scale"><span>0초</span><span>${sec(total / 2)}초</span><span>${sec(total)}초</span></div>` : '') +
+      (checks.length ? `<div class="checks"><b>확인할 것 ${checks.length}개</b><ul>${checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>` : '') +
+      (scenes.length ? `<div class="grid">${cards}</div>` : `<div id="drop">장면이 없습니다. 장면표(JSON)의 "scenes" 를 채워 주세요.</div>`);
+  }
+
+  function showError(msg) {
+    $('#board').innerHTML = `<div id="drop">${esc(msg)}<br><br>«장면표 열기»로 JSON 파일을 고르거나,<br><code>python scripts/build_storyboard.py scenes.json</code> 으로 만들어 주세요.</div>`;
+  }
+
+  $('#pick').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    f.text().then(t => render(JSON.parse(t))).catch(err => showError('장면표를 읽지 못했습니다: ' + err.message));
+  });
+
+  let embedded = null;
+  try { embedded = JSON.parse($('#scenes-data').textContent); } catch (e) { showError('넣어 둔 장면표가 JSON 형식이 아닙니다: ' + e.message); return; }
+  const q = new URLSearchParams(location.search).get('data');
+  if (q) fetch(q, { cache: 'no-store' }).then(r => r.json()).then(render).catch(err => showError(q + ' 를 읽지 못했습니다(' + err.message + ')'));
+  else if (embedded) render(embedded);
+  else showError('아직 장면표가 없습니다.');
+})();
+</script>
+</body>
+</html>
